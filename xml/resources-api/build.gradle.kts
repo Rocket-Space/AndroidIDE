@@ -17,6 +17,7 @@
 
 import com.google.protobuf.gradle.id
 import com.itsaky.androidide.build.config.BuildConfig
+import java.io.File
 
 plugins {
   id("com.android.library")
@@ -30,7 +31,14 @@ android {
 
 protobuf {
   protoc {
-    artifact = "com.google.protobuf:protoc:4.27.0"
+    // The official protoc binaries are built for glibc and cannot run on Android/Termux.
+    // Use the native Termux protoc when building inside Termux.
+    val termuxProtoc = File(System.getenv("PREFIX") ?: "/data/data/com.termux/files/usr", "bin/protoc")
+    if (System.getenv("TERMUX_VERSION") != null && termuxProtoc.canExecute()) {
+      path = termuxProtoc.absolutePath
+    } else {
+      artifact = "com.google.protobuf:protoc:4.27.0"
+    }
   }
 
   generateProtoTasks {

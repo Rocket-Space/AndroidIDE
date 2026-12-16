@@ -1,0 +1,113 @@
+name: Build release APK
+
+on:
+  push:
+    branches: [ "**" ]
+    paths-ignore:
+      - '**.md'
+      - 'fastlane/**'
+      - 'images/**'
+  workflow_dispatch: { }
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build_release_apk:
+    name: Build and package release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: 'recursive'
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125" "platform-tools"
+
+      - name: Restore Gradle cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Change Gradle wrapper permissions
+        run: chmod +x ./gradlew
+
+      - name: Generate signing keystore
+        run: |
+          keytool -genkeypair -v \
+            -keystore ci-signing.jks \
+            -alias androidide-ci \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass androidide -keypass androidide \
+            -dname "CN=AndroidIDE CI, OU=Fork, O=Rocket-Space, C=US"
+          echo "IDE_SIGNING_KEY_BIN=$(base64 -w0 ci-signing.jks)" >> "$GITHUB_ENV"
+          echo "IDE_SIGNING_ALIAS=androidide-ci" >> "$GITHUB_ENV"
+          echo "IDE_SIGNING_STORE_PASS=androidide" >> "$GITHUB_ENV"
+          echo "IDE_SIGNING_KEY_PASS=androidide" >> "$GITHUB_ENV"
+
+      - name: Ensure version tag
+        run: |
+          if ! git tag -l 'v*' | grep -q .; then
+            git tag v2.7.1-beta
+            echo "Created local tag v2.7.1-beta (forks do not inherit upstream tags)"
+          fi
+          git describe --tags --always || true
+
+      - name: Assemble release APK
+        run: ./gradlew :core:app:assembleRelease --stacktrace
+
+      - name: Collect and compress APKs
+        run: |
+          mkdir -p dist
+          cp core/app/build/outputs/apk/release/*.apk dist/
+          ls -lh dist
+          cd dist
+          zip -9 AndroidIDE-release-apks.zip *.apk
+
+      - name: Upload compressed APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: AndroidIDE-release-apks
+          path: dist/AndroidIDE-release-apks.zip
+          if-no-files-found: error
+
+      - name: Upload mappings
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-mappings
+          path: '**/build/outputs/mapping'
+          if-no-files-found: ignore
+
+      - name: Publish to GitHub release
+        if: ${{ github.event_name == 'push' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ci-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create ci-latest dist/AndroidIDE-release-apks.zip \
+            --title "CI build ${GITHUB_SHA::7}" \
+            --notes "APK release comprimido generado automáticamente por GitHub Actions (${GITHUB_SHA})."

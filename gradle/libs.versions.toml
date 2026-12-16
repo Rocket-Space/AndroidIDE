@@ -6,7 +6,7 @@ junit-jupiter = "5.10.2"
 kotlin = "1.9.24"
 kotlin-coroutines = "1.8.1"
 tree-sitter = "4.3.1"
-editor = "0.23.4-ce8de8e-SNAPSHOT"
+editor = "0.23.5"
 glide = "4.16.0"
 androidx-vectordrawable = "1.2.0"
 androidx-navigation = "2.7.7"
@@ -113,7 +113,7 @@ google-auto-value-annotations = { module = "com.google.auto.value:auto-value-ann
 google-auto-value-ap = { module = "com.google.auto.value:auto-value", version = "1.10.4" }
 google-auto-service-annotations = { module = "com.google.auto.service:auto-service-annotations", version = "1.1.1" }
 google-auto-service = { module = "com.google.auto.service:auto-service", version = "1.1.1" }
-google-protobuf = { module = "com.google.protobuf:protobuf-javalite", version = "3.25.3" }
+google-protobuf = { module = "com.google.protobuf:protobuf-javalite", version = "4.36.2" }
 google-java-format = { module = "com.google.googlejavaformat:google-java-format", version = "1.20.0" }
 google-flexbox = { module = "com.google.android.flexbox:flexbox", version = "3.0.0" }
 
