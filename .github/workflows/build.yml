@@ -91,6 +91,8 @@ jobs:
             echo "IDE_SIGNING_STORE_PASS=androidide"
             echo "IDE_SIGNING_KEY_PASS=androidide"
           } >> "$GITHUB_ENV"
+      - name: Diagnose ASM
+        run: ./gradlew diagnoseAsm $GRADLE_ARGS --stacktrace || true
       - name: Assemble ${{ matrix.build_type }} APK
         run: ./gradlew :core:app:assemble${BUILD_TYPE^} -Pide.build.abis=arm64-v8a --parallel --build-cache $GRADLE_ARGS --stacktrace
         env:

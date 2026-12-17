@@ -84,3 +84,33 @@ subprojects {
 }
 
 tasks.register<Delete>("clean") { delete(rootProject.layout.buildDirectory) }
+
+allprojects {
+  buildscript {
+    configurations.all {
+      resolutionStrategy {
+        force(
+          "org.ow2.asm:asm:9.9",
+          "org.ow2.asm:asm-tree:9.9",
+          "org.ow2.asm:asm-commons:9.9",
+          "org.ow2.asm:asm-analysis:9.9",
+          "org.ow2.asm:asm-util:9.9"
+        )
+      }
+    }
+  }
+}
+
+tasks.register("diagnoseAsm") {
+  doLast {
+    val loaders = listOf(javaClass.classLoader, Thread.currentThread().contextClassLoader)
+    for (loader in loaders) {
+      try {
+        val cls = Class.forName("org.objectweb.asm.ClassVisitor", false, loader)
+        println("ASM ClassVisitor via " + loader + " -> " + cls.protectionDomain.codeSource.location)
+      } catch (err: Throwable) {
+        println("ASM not found via " + loader + ": " + err.message)
+      }
+    }
+  }
+}
