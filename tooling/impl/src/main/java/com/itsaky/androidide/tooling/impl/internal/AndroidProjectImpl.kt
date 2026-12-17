@@ -167,7 +167,7 @@ internal class AndroidProjectImpl(
 
       return@supplyAsync AndroidProjectMetadata(gradleMetadata,
         basicAndroidProject.projectType, copy(androidProject.flags),
-        copy(androidProject.javaCompileOptions) ?: DefaultJavaCompileOptions(), viewBindingOptions, androidProject.resourcePrefix,
+        androidProject.javaCompileOptions?.let { copy(it) } ?: DefaultJavaCompileOptions(), viewBindingOptions, androidProject.resourcePrefix,
         androidProject.namespace, androidProject.androidTestNamespace,
         androidProject.testFixturesNamespace, getClassesJar())
     }
