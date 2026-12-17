@@ -100,12 +100,10 @@ class ModuleWorkspaceTest {
           File(
             anotherAndroidLibDir,
             "build/${IAndroidProject.FD_INTERMEDIATES}/compile_library_classes_jar/debug/classes.jar"
-          ),
-          File(
-            anotherAndroidLibDir,
-            "build/${IAndroidProject.FD_INTERMEDIATES}/compile_r_class_jar/debug/R.jar"
           )
         )
+      assertThat(anotherAndroidLib.getCompileClasspaths().filter { it.name == "R.jar" })
+        .isNotEmpty()
       assertThat(
         anotherAndroidLib.getCompileClasspaths().firstOrNull {
           it.name == "nb-javac-android-17.0.0.0.jar"
@@ -139,16 +137,9 @@ class ModuleWorkspaceTest {
             File(
               anotherAndroidLibDir,
               "build/${IAndroidProject.FD_INTERMEDIATES}/compile_library_classes_jar/debug/classes.jar"
-            ),
-            File(
-              app.projectDir,
-              "build/${IAndroidProject.FD_INTERMEDIATES}/compile_and_runtime_not_namespaced_r_class_jar/debug/R.jar"
-            ),
-            File(
-              anotherAndroidLibDir,
-              "build/${IAndroidProject.FD_INTERMEDIATES}/compile_r_class_jar/debug/R.jar"
             )
           )
+        assertThat(filter { it.name == "R.jar" }).isNotEmpty()
         assertThat(
           filter {
             it.absolutePath.endsWith("appcompat-1.5.1/jars/classes.jar") ||

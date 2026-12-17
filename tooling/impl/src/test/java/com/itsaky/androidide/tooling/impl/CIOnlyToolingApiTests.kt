@@ -95,10 +95,10 @@ class CIOnlyToolingApiTests {
 
   @Test
   fun `test CI-only minimum AGP version failure`() {
-    val agpVersion = "7.1.0"
+    val agpVersion = "8.3.0"
     val client = ToolingApiTestLauncher.MultiVersionTestClient(
       agpVersion = agpVersion,
-      gradleVersion = "7.2",
+      gradleVersion = "8.6",
       outputValidator = { line ->
         line.contains("Android Gradle Plugin version $agpVersion is not supported by AndroidIDE.")
       }

@@ -79,7 +79,7 @@ class MultiModuleAndroidProjectTest {
     val taskPaths = mutableListOf<String>()
 
     // do not add unresolved dependency so that the configuration cache is properly created
-    val client = object : MultiVersionTestClient(excludeUnresolvedDependency = true, gradleVersion = "8.5") {
+    val client = object : MultiVersionTestClient(excludeUnresolvedDependency = true, gradleVersion = "8.6") {
 
       override fun getBuildArguments(): CompletableFuture<List<String>> {
         return CompletableFuture.completedFuture(

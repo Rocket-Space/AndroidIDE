@@ -21,16 +21,13 @@ import java.io.File
 
 fun findAndroidJar(): File {
   val androidHome = findAndroidHome()
-  return run {
-    for (platform in intArrayOf(33, 32, 31)) {
-      val f = File(androidHome, "platforms/android-$platform/android.jar")
-      if (f.exists() && !f.isDirectory) {
-        return@run f
-      }
-    }
+  val androidJar = File(androidHome, "platforms").listFiles()
+    ?.filter { it.isDirectory }
+    ?.sortedByDescending { it.name.removePrefix("android-").substringBefore('.').toIntOrNull() ?: 0 }
+    ?.map { File(it, "android.jar") }
+    ?.firstOrNull { it.exists() && !it.isDirectory }
 
-    throw RuntimeException("Cannot find android.jar")
-  }
+  return androidJar ?: throw RuntimeException("Cannot find android.jar")
 }
 
 fun findAndroidHome(): String {
