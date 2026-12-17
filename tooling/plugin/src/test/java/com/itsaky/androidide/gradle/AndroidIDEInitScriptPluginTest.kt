@@ -35,7 +35,7 @@ class AndroidIDEInitScriptPluginTest {
 
   @Test
   fun `test behavior on minimum supported version`() {
-    val result = buildProject(agpVersion = BuildInfo.AGP_VERSION_MININUM, gradleVersion = "7.5.1")
+    val result = buildProject(agpVersion = BuildInfo.AGP_VERSION_MININUM, gradleVersion = "8.6")
     assertBasics(result)
   }
 
@@ -43,7 +43,7 @@ class AndroidIDEInitScriptPluginTest {
   fun `test behavior with apply plugin syntax`() {
     val result = buildProject(
       agpVersion = BuildInfo.AGP_VERSION_MININUM,
-      gradleVersion = "7.5.1",
+      gradleVersion = "8.6",
       useApplyPluginGroovySyntax = true
     )
     assertBasics(result)

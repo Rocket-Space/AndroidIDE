@@ -4,8 +4,8 @@ buildscript {
     }
     
     project.ext {
-        compileSdk = 31
-        buildTools = "31.0.0"
+        compileSdk = @@TOOLING_API_TEST_COMPILE_SDK@@
+        buildTools = "@@TOOLING_API_TEST_BUILD_TOOLS@@"
         appId = "com.itsaky.test.app"
         minSdk = 21
         targetSdk = 32

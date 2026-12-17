@@ -34,6 +34,7 @@ import com.itsaky.androidide.tooling.api.util.ToolingApiLauncher
 import com.itsaky.androidide.tooling.api.util.ToolingProps
 import com.itsaky.androidide.tooling.events.ProgressEvent
 import com.itsaky.androidide.utils.FileProvider
+import com.itsaky.androidide.utils.AndroidPluginVersion
 import com.itsaky.androidide.utils.ILogger
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -222,8 +223,8 @@ object ToolingApiTestLauncher {
       const val appBuildFile = "app/build.gradle"
       const val appBuildFileIn = "$appBuildFile.in"
 
-      const val DEFAULT_AGP_VERSION = "7.2.0"
-      const val DEFAULT_GRADLE_VERSION = "7.3.3"
+      const val DEFAULT_AGP_VERSION = "8.4.0"
+      const val DEFAULT_GRADLE_VERSION = "8.6"
 
       const val GENERATED_FILE_WARNING =
         "DO NOT EDIT - Automatically generated file"
@@ -261,9 +262,14 @@ object ToolingApiTestLauncher {
       log.debug("Gradle Version : ${this.gradleVersion}")
       log.debug("-----------------------------------")
 
+      val requiresNewSdk =
+        AndroidPluginVersion.parse(this.agpVersion) >= AndroidPluginVersion(9, 0)
+
       projectDir.resolve(buildFileIn)
         .replaceContents(dest = projectDir.resolve(buildFile),
-          candidate = "@@TOOLING_API_TEST_AGP_VERSION@@" to this.agpVersion)
+          "@@TOOLING_API_TEST_AGP_VERSION@@" to this.agpVersion,
+          "@@TOOLING_API_TEST_COMPILE_SDK@@" to if (requiresNewSdk) "36" else "34",
+          "@@TOOLING_API_TEST_BUILD_TOOLS@@" to if (requiresNewSdk) "36.0.0" else "34.0.0")
 
       projectDir.resolve(appBuildFileIn)
         .replaceContents(

@@ -79,7 +79,7 @@
 
 ## Limitations
 
-- For working with projects in AndroidIDE, your project must use Android Gradle Plugin v7.2.0 or
+- For working with projects in AndroidIDE, your project must use Android Gradle Plugin v8.4.0 or
   newer. Projects with older AGP must be migrated to newer versions.
 - SDK Manager is already included in Android SDK and is accessible in AndroidIDE via its Terminal.
   But, you cannot use it to install some tools (like NDK) because those tools are not built for
