@@ -61,6 +61,10 @@ subprojects {
 
   project.version = rootProject.version
 
+  configurations.configureEach {
+    exclude(group = "org.jetbrains.kotlin", module = "kotlin-android-extensions-runtime")
+  }
+
   plugins.withId("com.android.application") {
     configureAndroidModule(libs.androidx.libDesugaring)
   }
