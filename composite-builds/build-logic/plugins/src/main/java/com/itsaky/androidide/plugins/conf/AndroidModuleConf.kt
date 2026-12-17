@@ -17,12 +17,11 @@
 
 package com.itsaky.androidide.plugins.conf
 
+import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.variant.AndroidComponentsExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.FilterConfiguration
-import com.android.build.api.variant.impl.getFilter
-import com.android.build.gradle.BaseExtension
 import com.itsaky.androidide.build.config.BuildConfig
 import com.itsaky.androidide.build.config.FDroidConfig
 import com.itsaky.androidide.build.config.isFDroidBuild
@@ -79,13 +78,32 @@ fun Project.configureAndroidModule(
     androidJar.copyTo(frameworkStubsJar)
   }
 
-  extensions.getByType(CommonExtension::class.java).run {
-    lint {
-      checkDependencies = true
+  val commonExtension = extensions.getByType(CommonExtension::class.java)
+
+  commonExtension.apply {
+    compileSdk = BuildConfig.compileSdk
+
+    defaultConfig.apply {
+      minSdk { version = release(BuildConfig.minSdk) }
+      targetSdk { version = release(BuildConfig.targetSdk) }
+
+      // required
+      multiDexEnabled = true
+
+      testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    packaging {
-      resources {
+    compileOptions.apply {
+      sourceCompatibility = BuildConfig.javaVersion
+      targetCompatibility = BuildConfig.javaVersion
+    }
+
+    configureCoreLibDesugaring(this, coreLibDesugDep)
+
+    lint.apply { checkDependencies = true }
+
+    packaging.apply {
+      resources.apply {
         excludes.addAll(
           arrayOf(
             "META-INF/CHANGES",
@@ -110,36 +128,9 @@ fun Project.configureAndroidModule(
         )
       }
     }
-  }
-
-  extensions.getByType(BaseExtension::class.java).run {
-    compileSdkVersion(BuildConfig.compileSdk)
-
-    defaultConfig {
-      minSdk = BuildConfig.minSdk
-      targetSdk = BuildConfig.targetSdk
-      versionCode = projectVersionCode
-      versionName = rootProject.version.toString()
-
-      // required
-      multiDexEnabled = true
-
-      testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
-
-    compileOptions {
-      sourceCompatibility = BuildConfig.javaVersion
-      targetCompatibility = BuildConfig.javaVersion
-    }
-
-    configureCoreLibDesugaring(this, coreLibDesugDep)
 
     if (project.plugins.hasPlugin("com.itsaky.androidide.core-app")) {
-      packagingOptions {
-        jniLibs {
-          useLegacyPackaging = true
-        }
-      }
+      packaging.jniLibs.useLegacyPackaging = true
 
       splits {
         abi {
@@ -159,9 +150,11 @@ fun Project.configureAndroidModule(
           variant.outputs.forEach { output ->
 
             // version code increment
-            val verCodeIncr = flavorsAbis[output.getFilter(
-              FilterConfiguration.FilterType.ABI
-            )?.identifier]
+            val abi = output.filters
+              .firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }
+              ?.identifier
+
+            val verCodeIncr = flavorsAbis[abi]
               ?: throw UnsupportedOperationException("Universal APKs are not supported!")
 
             output.versionCode.set(100 * projectVersionCode + verCodeIncr)
@@ -169,7 +162,7 @@ fun Project.configureAndroidModule(
         }
       }
     } else {
-      defaultConfig {
+      defaultConfig.apply {
         ndk {
           abiFilters.clear()
           abiFilters += enabledAbis
@@ -177,8 +170,8 @@ fun Project.configureAndroidModule(
       }
     }
 
-    buildTypes.getByName("debug") { isMinifyEnabled = false }
-    buildTypes.getByName("release") {
+    buildTypes.getByName("debug").apply { isMinifyEnabled = false }
+    buildTypes.getByName("release").apply {
 
       // from AGP 8.4.0 onwards, there are some behavioral changes in R8
       // enabling R8 on library projects results in missing class errors
@@ -196,20 +189,29 @@ fun Project.configureAndroidModule(
       isMinifyEnabled = false
     }
 
-    testOptions { unitTests.isIncludeAndroidResources = true }
+    testOptions.unitTests.isIncludeAndroidResources = true
 
     buildFeatures.viewBinding = true
     buildFeatures.buildConfig = true
   }
+
+  if (isAppModule) {
+    extensions.getByType(ApplicationExtension::class.java).apply {
+      defaultConfig.apply {
+        versionCode = projectVersionCode
+        versionName = rootProject.version.toString()
+      }
+    }
+  }
 }
 
 private fun Project.configureCoreLibDesugaring(
-  baseExtension: BaseExtension,
+  extension: CommonExtension,
   coreLibDesugDep: Provider<MinimalExternalModuleDependency>
 ) {
   val coreLibDesugaringEnabled = !project.plugins.hasPlugin(NoDesugarPlugin::class.java)
 
-  baseExtension.compileOptions.isCoreLibraryDesugaringEnabled = coreLibDesugaringEnabled
+  extension.compileOptions.isCoreLibraryDesugaringEnabled = coreLibDesugaringEnabled
 
   if (coreLibDesugaringEnabled) {
     project.dependencies.add("coreLibraryDesugaring", coreLibDesugDep)

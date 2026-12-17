@@ -20,7 +20,6 @@ package com.itsaky.androidide.plugins
 import com.itsaky.androidide.plugins.util.DownloadUtils
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import org.gradle.internal.os.OperatingSystem
 import java.io.File
 
 /**
@@ -95,8 +94,7 @@ class TerminalBootstrapPackagesPlugin : Plugin<Project> {
   }
 
   private fun escapePathOnWindows(path: String): String {
-    if (OperatingSystem.current().isWindows) {
-      // escape backslashes when building on Windows
+    if (System.getProperty("os.name").lowercase().contains("windows")) {
       return path.replace("\\", "\\\\")
     }
 

@@ -17,7 +17,9 @@
 
 package com.itsaky.androidide.plugins
 
-import com.android.build.gradle.BaseExtension
+import com.android.build.api.dsl.ApplicationBuildType
+import com.android.build.api.dsl.CommonExtension
+import com.android.build.api.dsl.LibraryBuildType
 import com.itsaky.androidide.build.config.KEY_ALIAS
 import com.itsaky.androidide.build.config.KEY_PASS
 import com.itsaky.androidide.build.config.KEY_STORE_PASS
@@ -52,7 +54,7 @@ class SigningConfigPlugin : Plugin<Project> {
       }
 
       // Create and apply the signing config
-      extensions.getByType(BaseExtension::class.java).let { extension ->
+      extensions.getByType(CommonExtension::class.java).let { extension ->
         // Keystore credentials
         val alias = getEnvOrProp(KEY_ALIAS)
         val storePass = getEnvOrProp(KEY_STORE_PASS)
@@ -67,7 +69,10 @@ class SigningConfigPlugin : Plugin<Project> {
           }
 
           extension.buildTypes.forEach { buildType ->
-            buildType.signingConfig = config
+            when (buildType) {
+              is ApplicationBuildType -> buildType.signingConfig = config
+              is LibraryBuildType -> buildType.signingConfig = config
+            }
           }
         } else {
           logger.warn(

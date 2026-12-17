@@ -1,26 +1,25 @@
 [versions]
-agp = "8.5.0"
-agp-tooling = "8.5.0"
+agp = "9.5.3"
+agp-tooling = "9.5.3"
 gradle-tooling = "8.6"
 junit-jupiter = "5.10.2"
-kotlin = "1.9.24"
-kotlin-coroutines = "1.8.1"
+kotlin = "2.5.0"
+kotlin-coroutines = "1.11.0"
 tree-sitter = "4.3.1"
-editor = "0.23.5"
+editor = "0.23.6"
 glide = "4.16.0"
 androidx-vectordrawable = "1.2.0"
-androidx-navigation = "2.7.7"
-ksp = "1.9.24-1.0.20"
+androidx-navigation = "2.10.2"
+ksp = "2.3.16"
 antlr4 = "4.13.1"
 androidx-work = "2.9.0"
 androidx-espresso = "3.5.1"
 retrofit = "2.9.0"
 markwon = "4.6.2"
-maven-publish-plugin = "0.29.0"
+maven-publish-plugin = "0.37.0"
 logback = "1.5.3"
-realm = "10.18.0"
-benchmark = "1.2.4"
-benchmark-junit4 = "1.2.4"
+benchmark = "1.5.0"
+benchmark-junit4 = "1.5.0"
 
 [libraries]
 
@@ -163,17 +162,15 @@ tooling-slf4j = { module = "org.slf4j:slf4j-api", version = "2.0.12" }
 
 # Classpaths
 android-gradle-plugin = { module = "com.android.tools.build:gradle", version.ref = "agp" }
-kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
-nav-safe-args-gradle-plugin = { module = "androidx.navigation:navigation-safe-args-gradle-plugin", version.ref = "androidx-navigation" }
 maven-publish = { module = "com.vanniktech:gradle-maven-publish-plugin", version.ref = "maven-publish-plugin" }
 androidx-benchmark-junit4 = { group = "androidx.benchmark", name = "benchmark-junit4", version.ref = "benchmark-junit4" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 android-library = { id = "com.android.library", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 maven-publish = { id = "com.vanniktech.maven.publish.base", version.ref = "maven-publish-plugin" }
-gradle-publish = { id = "com.gradle.plugin-publish", version = "1.2.1" }
-protobuf = { id = "com.google.protobuf", version = "0.9.4" }
+gradle-publish = { id = "com.gradle.plugin-publish", version = "2.2.1" }
+protobuf = { id = "com.google.protobuf", version = "0.10.1" }
 benchmark = { id = "androidx.benchmark", version.ref = "benchmark" }
+navigation-safeargs = { id = "androidx.navigation.safeargs.kotlin", version.ref = "androidx-navigation" }

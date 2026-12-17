@@ -17,10 +17,8 @@
 
 package com.itsaky.androidide.gradle
 
-import com.android.build.api.component.analytics.AnalyticsEnabledApplicationVariant
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.ApplicationVariant
-import com.android.build.api.variant.impl.ApplicationVariantImpl
 import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
@@ -111,10 +109,14 @@ class LogSenderPlugin : Plugin<Project> {
   private fun ApplicationVariant.withRuntimeConfiguration(
     action: Configuration.() -> Unit
   ) {
-    if (this is ApplicationVariantImpl) {
-      variantDependencies.runtimeClasspath.action()
-    } else if (this is AnalyticsEnabledApplicationVariant) {
-      delegate.withRuntimeConfiguration(action)
+    val configuration = try {
+      javaClass.methods
+        .firstOrNull { it.name == "getRuntimeConfiguration" && it.parameterCount == 0 }
+        ?.invoke(this) as? Configuration
+    } catch (err: ReflectiveOperationException) {
+      null
     }
+
+    configuration?.action()
   }
 }

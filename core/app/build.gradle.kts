@@ -26,8 +26,7 @@ import java.util.Properties
 plugins {
   id("com.itsaky.androidide.core-app")
   id("com.android.application")
-  id("kotlin-android")
-  id("kotlin-kapt")
+  id("com.android.legacy-kapt")
   id("kotlin-parcelize")
   id("androidx.navigation.safeargs.kotlin")
   id("com.itsaky.androidide.desugaring")
