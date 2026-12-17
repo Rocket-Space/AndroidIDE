@@ -103,20 +103,26 @@ allprojects {
 
 tasks.register("diagnoseAsm") {
   doLast {
-    val loader = javaClass.classLoader
-    val urls = (loader as? java.net.URLClassLoader)?.urLs?.map { java.io.File(it.toURI()) } ?: emptyList()
-    urls.forEachIndexed { index, file ->
-      if (!file.name.endsWith(".jar")) return@forEachIndexed
-      val hasAsm = try {
-        java.util.zip.ZipFile(file).use { it.getEntry("org/objectweb/asm/ClassVisitor.class") != null }
-      } catch (err: Throwable) {
-        false
+    var loader: ClassLoader? = javaClass.classLoader
+    var depth = 0
+    while (loader != null && depth < 10) {
+      val urls = (loader as? java.net.URLClassLoader)?.urLs?.map { java.io.File(it.toURI()) } ?: emptyList()
+      println("LOADER[$depth] ${loader.javaClass.name} urls=${urls.size}")
+      urls.forEachIndexed { index, file ->
+        if (!file.name.endsWith(".jar")) return@forEachIndexed
+        val hasAsm = try {
+          java.util.zip.ZipFile(file).use { it.getEntry("org/objectweb/asm/ClassVisitor.class") != null }
+        } catch (err: Throwable) {
+          false
+        }
+        if (hasAsm) {
+          println("  ASM[$index] ${file.name}")
+          urls.subList((index - 2).coerceAtLeast(0), (index + 3).coerceAtMost(urls.size))
+            .forEach { println("     vecino: ${it.name}") }
+        }
       }
-      if (hasAsm) {
-        println("ASM[${index}] ${file.name}")
-        urls.subList((index - 2).coerceAtLeast(0), (index + 3).coerceAtMost(urls.size))
-          .forEach { println("   vecino: ${it.name}") }
-      }
+      loader = loader.parent
+      depth++
     }
   }
 }

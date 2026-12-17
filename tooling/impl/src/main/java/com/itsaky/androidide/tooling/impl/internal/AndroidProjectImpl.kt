@@ -80,7 +80,7 @@ internal class AndroidProjectImpl(
       assembleTaskOutputListingFile = assembleTaskOutputListingFile,
       generatedResourceFolders = generatedResourceFolders,
       generatedSourceFolders = generatedSourceFolders, maxSdkVersion = maxSdkVersion,
-      minSdkVersion = minSdkVersion.apiLevel, signingConfigName = signingConfigName,
+      minSdkVersion = minSdkVersion.apiLevel, signingConfigName = signingConfigName ?: "",
       sourceGenTaskName = sourceGenTaskName, assembleTaskName = assembleTaskName,
       classJars = classesFolders.filter { it.name.endsWith(".jar") },
       compileTaskName = compileTaskName,
