@@ -96,7 +96,7 @@ class ModuleWorkspaceTest {
         .contains(File(rootDir, "another-android-library/src/main/java"))
 
       assertThat(anotherAndroidLib.getCompileClasspaths())
-        .containsAtLeast(
+        .contains(
           File(
             anotherAndroidLibDir,
             "build/${IAndroidProject.FD_INTERMEDIATES}/compile_library_classes_jar/debug/classes.jar"
@@ -133,7 +133,7 @@ class ModuleWorkspaceTest {
       app.getCompileClasspaths().apply {
         assertThat(this).isNotEmpty()
         assertThat(this)
-          .containsAtLeast(
+          .contains(
             File(
               anotherAndroidLibDir,
               "build/${IAndroidProject.FD_INTERMEDIATES}/compile_library_classes_jar/debug/classes.jar"
