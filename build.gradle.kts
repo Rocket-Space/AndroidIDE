@@ -37,7 +37,7 @@ plugins {
   alias(libs.plugins.protobuf) apply false
   alias(libs.plugins.benchmark) apply false
   alias(libs.plugins.navigation.safeargs) apply false
-  id("com.android.legacy-kapt") version libs.versions.agp apply false
+  id("com.android.legacy-kapt") version libs.versions.agp.asProvider() apply false
 }
 
 // Root project has 'com.itsaky.androidide' as the group ID
