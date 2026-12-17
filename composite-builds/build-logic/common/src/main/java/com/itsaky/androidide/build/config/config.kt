@@ -19,6 +19,8 @@ import org.gradle.api.Project
 import org.gradle.api.file.RegularFile
 import org.gradle.api.provider.Provider
 
+const val MAVEN_GROUP = "io.github.Rocket-Space"
+
 const val KEY_ALIAS = "IDE_SIGNING_ALIAS"
 const val AUTH_PASS = "IDE_SIGNING_AUTH_PASS"
 const val AUTH_USER = "IDE_SIGNING_AUTH_USER"
