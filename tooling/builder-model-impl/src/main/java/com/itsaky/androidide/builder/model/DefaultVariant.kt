@@ -21,6 +21,7 @@ import com.android.builder.model.v2.ide.JavaArtifact
 import com.android.builder.model.v2.ide.Variant
 import java.io.File
 import java.io.Serializable
+import com.android.builder.model.v2.ide.TestSuiteArtifact
 
 /** @author Akash Yadav */
 class DefaultVariant : Variant, Serializable {
@@ -40,4 +41,6 @@ class DefaultVariant : Variant, Serializable {
   override val runTestInSeparateProcess: Boolean = false
   override val deviceTestArtifacts: Map<String, AndroidArtifact> = emptyMap()
   override val hostTestArtifacts: Map<String, JavaArtifact> = emptyMap()
+  override val testSuiteArtifacts: Map<String, TestSuiteArtifact> = emptyMap()
+  override val experimentalProperties: Map<String, String> = emptyMap()
 }

@@ -29,4 +29,5 @@ class DefaultTestInfo : TestInfo, Serializable {
   override var animationsDisabled: Boolean = false
   override var execution: Execution? = null
   override var instrumentedTestTaskName: String = ""
+  override var instrumentInPrivateComputeCore: Boolean = false
 }
