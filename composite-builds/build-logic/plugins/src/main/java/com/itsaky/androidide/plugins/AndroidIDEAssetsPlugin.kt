@@ -19,6 +19,7 @@ package com.itsaky.androidide.plugins
 
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.itsaky.androidide.build.config.BuildConfig
+import com.itsaky.androidide.build.config.MAVEN_GROUP
 import com.itsaky.androidide.build.config.downloadVersion
 import com.itsaky.androidide.plugins.tasks.AddAndroidJarToAssetsTask
 import com.itsaky.androidide.plugins.tasks.AddFileToAssetsTask
@@ -69,7 +70,7 @@ class AndroidIDEAssetsPlugin : Plugin<Project> {
         // Init script generator
         val generateInitScript = tasks.register("generate${variantNameCapitalized}InitScript",
           GenerateInitScriptTask::class.java) {
-          mavenGroupId.set(BuildConfig.packageName)
+          mavenGroupId.set(MAVEN_GROUP)
           downloadVersion.set(this@run.downloadVersion)
         }
 

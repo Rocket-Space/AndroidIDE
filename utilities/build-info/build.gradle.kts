@@ -19,6 +19,7 @@
 import com.android.SdkConstants
 import com.itsaky.androidide.build.config.AGP_VERSION_MINIMUM
 import com.itsaky.androidide.build.config.BuildConfig
+import com.itsaky.androidide.build.config.MAVEN_GROUP
 import com.itsaky.androidide.build.config.CI
 import com.itsaky.androidide.build.config.FDroidConfig
 import com.itsaky.androidide.build.config.ProjectConfig
@@ -53,7 +54,7 @@ tasks.create("generateBuildInfo") {
       candidates =
       arrayOf(
         "PACKAGE_NAME" to BuildConfig.packageName,
-        "MVN_GROUP_ID" to BuildConfig.packageName,
+        "MVN_GROUP_ID" to MAVEN_GROUP,
 
         "VERSION_NAME" to rootProject.version.toString(),
         "VERSION_NAME_SIMPLE" to rootProject.simpleVersionName,
