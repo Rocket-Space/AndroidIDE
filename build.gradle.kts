@@ -81,6 +81,13 @@ subprojects {
     }
   }
 
+  tasks.withType<Test>().configureEach {
+    testLogging {
+      exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+      events("failed")
+    }
+  }
+
   tasks.withType<KotlinCompile>().configureEach {
     compilerOptions {
       jvmTarget.set(JvmTarget.fromTarget(BuildConfig.javaVersion.toString()))
