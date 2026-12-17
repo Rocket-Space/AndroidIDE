@@ -109,6 +109,9 @@ tasks.register("diagnoseAsm") {
       while (loader != null && depth < 10) {
         val urls = (loader as? java.net.URLClassLoader)?.urLs?.map { java.io.File(it.toURI()) } ?: emptyList()
         println("$label LOADER[$depth] ${loader.javaClass.name} urls=${urls.size}")
+        if (urls.size in 1..40) {
+          urls.forEach { println("   $label url: ${it.name}") }
+        }
         urls.forEachIndexed { index, file ->
           if (!file.name.endsWith(".jar")) return@forEachIndexed
           val hasAsm = try {
