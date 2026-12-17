@@ -60,7 +60,8 @@ fun Project.configureAndroidModule(
     "${javaClass.simpleName} can only be applied to Android projects"
   }
 
-  extensions.configure(CommonExtension::class.java) { extension ->
+  extensions.configure(CommonExtension::class.java) {
+    val extension = this
     extension.compileSdk = BuildConfig.compileSdk
 
     extension.defaultConfig.apply {
@@ -157,7 +158,8 @@ fun Project.configureAndroidModule(
     extension.buildFeatures.buildConfig = true
   }
 
-  extensions.configure(AndroidComponentsExtension::class.java) { components ->
+  extensions.configure(AndroidComponentsExtension::class.java) {
+    val components = this
     val androidJar = components.getAndroidJar(assertExists = true)
     val frameworkStubsJar = findProject(":utilities:framework-stubs")!!.file("libs/android.jar")
       .also { it.parentFile.mkdirs() }
