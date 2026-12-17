@@ -43,11 +43,6 @@ dependencies {
   implementation(libs.common.antlr4)
   implementation(libs.google.gson)
   implementation(libs.google.java.format)
-  implementation("org.ow2.asm:asm:9.9")
-  implementation("org.ow2.asm:asm-tree:9.9")
-  implementation("org.ow2.asm:asm-commons:9.9")
-  implementation("org.ow2.asm:asm-analysis:9.9")
-  implementation("org.ow2.asm:asm-util:9.9")
 }
 
 gradlePlugin {

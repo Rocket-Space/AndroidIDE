@@ -91,12 +91,6 @@ jobs:
             echo "IDE_SIGNING_STORE_PASS=androidide"
             echo "IDE_SIGNING_KEY_PASS=androidide"
           } >> "$GITHUB_ENV"
-      - name: Diagnose ASM
-        run: |
-          ./gradlew diagnoseAsm $GRADLE_ARGS --stacktrace || true
-          ./gradlew buildEnvironment $GRADLE_ARGS 2>&1 | grep -i -B6 -A2 "asm" | head -100 || true
-          ./gradlew -p composite-builds/build-logic :plugins:dependencies --configuration runtimeClasspath $GRADLE_ARGS 2>&1 | grep -i -B4 -A2 "asm" | head -80 || true
-          ./gradlew -p composite-builds/build-logic buildEnvironment $GRADLE_ARGS 2>&1 | grep -i -B6 -A2 "asm" | head -80 || true
       - name: Assemble ${{ matrix.build_type }} APK
         run: ./gradlew :core:app:assemble${BUILD_TYPE^} -Pide.build.abis=arm64-v8a --parallel --build-cache $GRADLE_ARGS --stacktrace
         env:
@@ -230,7 +224,9 @@ jobs:
             echo "IDE_SIGNING_KEY_PASS=androidide"
           } >> "$GITHUB_ENV"
       - name: Run tooling API tests
-        run: ./gradlew :tooling:impl:build --continue $GRADLE_ARGS --stacktrace
+        run: |
+          rm -f "$HOME/.gradle/init.d/gradle-actions."*.init.gradle
+          ./gradlew :tooling:impl:build --continue $GRADLE_ARGS --stacktrace
         env:
           ANDROIDIDE_TEST: true
           TEST_TOOLING_API_IMPL: true
