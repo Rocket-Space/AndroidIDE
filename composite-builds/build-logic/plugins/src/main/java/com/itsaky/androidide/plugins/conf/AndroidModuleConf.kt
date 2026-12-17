@@ -90,6 +90,8 @@ fun Project.configureAndroidModule(
           arrayOf(
             "META-INF/eclipse.inf",
             "META-INF/LICENSE.md",
+            "META-INF/LICENSE-notice.md",
+            "META-INF/NOTICE.md",
             "META-INF/AL2.0",
             "META-INF/LGPL2.1",
             "META-INF/INDEX.LIST",
