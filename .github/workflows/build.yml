@@ -20,13 +20,6 @@ env:
   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   # Signing info
-  IDE_SIGNING_ALIAS: ${{ secrets.IDE_SIGNING_ALIAS }}
-  IDE_SIGNING_AUTH_PASS: ${{ secrets.IDE_SIGNING_AUTH_PASS }}
-  IDE_SIGNING_AUTH_USER: ${{ secrets.IDE_SIGNING_AUTH_USER }}
-  IDE_SIGNING_KEY_PASS: ${{ secrets.IDE_SIGNING_KEY_PASS }}
-  IDE_SIGNING_STORE_PASS: ${{ secrets.IDE_SIGNING_STORE_PASS }}
-  IDE_SIGNING_URL: ${{ secrets.IDE_SIGNING_URL }}
-  IDE_SIGNING_KEY_BIN: ${{ secrets.IDE_SIGNING_KEY_BIN }}
 
   # Publishing credentials
   ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MVN_USERNAME }}
@@ -65,6 +58,20 @@ jobs:
           distribution: ${{ env.BUILD_JAVA_DIST }}
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
+      - name: Generate signing keystore
+        run: |
+          keytool -genkeypair \
+            -keystore ci-signing.jks \
+            -alias androidide-ci \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass androidide -keypass androidide \
+            -dname "CN=AndroidIDE CI, OU=Fork, O=Rocket-Space, C=US"
+          {
+            echo "IDE_SIGNING_KEY_BIN=$(base64 -w0 ci-signing.jks)"
+            echo "IDE_SIGNING_ALIAS=androidide-ci"
+            echo "IDE_SIGNING_STORE_PASS=androidide"
+            echo "IDE_SIGNING_KEY_PASS=androidide"
+          } >> "$GITHUB_ENV"
       - name: Restore cache
         uses: actions/cache@v4
         with:
@@ -109,6 +116,20 @@ jobs:
           distribution: ${{ env.BUILD_JAVA_DIST }}
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
+      - name: Generate signing keystore
+        run: |
+          keytool -genkeypair \
+            -keystore ci-signing.jks \
+            -alias androidide-ci \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass androidide -keypass androidide \
+            -dname "CN=AndroidIDE CI, OU=Fork, O=Rocket-Space, C=US"
+          {
+            echo "IDE_SIGNING_KEY_BIN=$(base64 -w0 ci-signing.jks)"
+            echo "IDE_SIGNING_ALIAS=androidide-ci"
+            echo "IDE_SIGNING_STORE_PASS=androidide"
+            echo "IDE_SIGNING_KEY_PASS=androidide"
+          } >> "$GITHUB_ENV"
       - name: Restore cache
         uses: actions/cache@v4
         with:
@@ -145,6 +166,20 @@ jobs:
           distribution: ${{ env.BUILD_JAVA_DIST }}
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
+      - name: Generate signing keystore
+        run: |
+          keytool -genkeypair \
+            -keystore ci-signing.jks \
+            -alias androidide-ci \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass androidide -keypass androidide \
+            -dname "CN=AndroidIDE CI, OU=Fork, O=Rocket-Space, C=US"
+          {
+            echo "IDE_SIGNING_KEY_BIN=$(base64 -w0 ci-signing.jks)"
+            echo "IDE_SIGNING_ALIAS=androidide-ci"
+            echo "IDE_SIGNING_STORE_PASS=androidide"
+            echo "IDE_SIGNING_KEY_PASS=androidide"
+          } >> "$GITHUB_ENV"
       - name: Restore cache
         uses: actions/cache@v4
         with:
@@ -195,6 +230,20 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
+      - name: Generate signing keystore
+        run: |
+          keytool -genkeypair \
+            -keystore ci-signing.jks \
+            -alias androidide-ci \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass androidide -keypass androidide \
+            -dname "CN=AndroidIDE CI, OU=Fork, O=Rocket-Space, C=US"
+          {
+            echo "IDE_SIGNING_KEY_BIN=$(base64 -w0 ci-signing.jks)"
+            echo "IDE_SIGNING_ALIAS=androidide-ci"
+            echo "IDE_SIGNING_STORE_PASS=androidide"
+            echo "IDE_SIGNING_KEY_PASS=androidide"
+          } >> "$GITHUB_ENV"
       - name: Restore cache
         uses: actions/cache@v4
         with:
@@ -247,6 +296,20 @@ jobs:
           name: apk-arm64-v8a-release
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
+      - name: Generate signing keystore
+        run: |
+          keytool -genkeypair \
+            -keystore ci-signing.jks \
+            -alias androidide-ci \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass androidide -keypass androidide \
+            -dname "CN=AndroidIDE CI, OU=Fork, O=Rocket-Space, C=US"
+          {
+            echo "IDE_SIGNING_KEY_BIN=$(base64 -w0 ci-signing.jks)"
+            echo "IDE_SIGNING_ALIAS=androidide-ci"
+            echo "IDE_SIGNING_STORE_PASS=androidide"
+            echo "IDE_SIGNING_KEY_PASS=androidide"
+          } >> "$GITHUB_ENV"
       - name: Restore cache
         uses: actions/cache@v4
         with:
@@ -292,6 +355,20 @@ jobs:
           distribution: ${{ env.BUILD_JAVA_DIST }}
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
+      - name: Generate signing keystore
+        run: |
+          keytool -genkeypair \
+            -keystore ci-signing.jks \
+            -alias androidide-ci \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass androidide -keypass androidide \
+            -dname "CN=AndroidIDE CI, OU=Fork, O=Rocket-Space, C=US"
+          {
+            echo "IDE_SIGNING_KEY_BIN=$(base64 -w0 ci-signing.jks)"
+            echo "IDE_SIGNING_ALIAS=androidide-ci"
+            echo "IDE_SIGNING_STORE_PASS=androidide"
+            echo "IDE_SIGNING_KEY_PASS=androidide"
+          } >> "$GITHUB_ENV"
       - name: Restore cache
         uses: actions/cache@v4
         with:
