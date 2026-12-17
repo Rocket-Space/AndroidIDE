@@ -26,6 +26,11 @@ concurrency:
 env:
   GH_TOKEN: ${{ github.token }}
 
+  IDE_SIGNING_KEY_BIN: ${{ secrets.IDE_SIGNING_KEY_BIN }}
+  IDE_SIGNING_ALIAS: ${{ secrets.IDE_SIGNING_ALIAS }}
+  IDE_SIGNING_STORE_PASS: ${{ secrets.IDE_SIGNING_STORE_PASS }}
+  IDE_SIGNING_KEY_PASS: ${{ secrets.IDE_SIGNING_KEY_PASS }}
+
   ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MVN_USERNAME }}
   ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MVN_PASSWORD }}
   ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.MVN_SIGNING_KEY }}
@@ -77,8 +82,12 @@ jobs:
           workspaces: native
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
-      - name: Generate signing keystore
+      - name: Setup signing keystore
         run: |
+          if [ -n "$IDE_SIGNING_KEY_BIN" ]; then
+            echo "Using the persistent signing key from the repository secrets"
+            exit 0
+          fi
           keytool -genkeypair \
             -keystore ci-signing.jks \
             -alias androidide-ci \
@@ -91,6 +100,24 @@ jobs:
             echo "IDE_SIGNING_STORE_PASS=androidide"
             echo "IDE_SIGNING_KEY_PASS=androidide"
           } >> "$GITHUB_ENV"
+      - name: Compute version tag
+        run: |
+          latest=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          [ -z "$latest" ] && latest="v2.7.0-beta"
+          base=${latest#v}
+          base=${base%%-*}
+          major=${base%%.*}
+          rest=${base#*.}
+          minor=${rest%%.*}
+          patch=${rest#*.}
+          next="v${major}.${minor}.$((patch + 1))-beta"
+          while git rev-parse -q --verify "refs/tags/$next" > /dev/null; do
+            patch=$((patch + 1))
+            next="v${major}.${minor}.${patch}-beta"
+          done
+          git tag "$next"
+          echo "VERSION=$next" >> "$GITHUB_ENV"
+          echo "Building version $next"
       - name: Assemble ${{ matrix.build_type }} APK
         run: ./gradlew :core:app:assemble${BUILD_TYPE^} -Pide.build.abis=arm64-v8a --parallel --build-cache $GRADLE_ARGS --stacktrace
         env:
@@ -158,8 +185,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
-      - name: Generate signing keystore
+      - name: Setup signing keystore
         run: |
+          if [ -n "$IDE_SIGNING_KEY_BIN" ]; then
+            echo "Using the persistent signing key from the repository secrets"
+            exit 0
+          fi
           keytool -genkeypair \
             -keystore ci-signing.jks \
             -alias androidide-ci \
@@ -211,8 +242,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
-      - name: Generate signing keystore
+      - name: Setup signing keystore
         run: |
+          if [ -n "$IDE_SIGNING_KEY_BIN" ]; then
+            echo "Using the persistent signing key from the repository secrets"
+            exit 0
+          fi
           keytool -genkeypair \
             -keystore ci-signing.jks \
             -alias androidide-ci \
@@ -282,8 +317,12 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
-      - name: Generate signing keystore
+      - name: Setup signing keystore
         run: |
+          if [ -n "$IDE_SIGNING_KEY_BIN" ]; then
+            echo "Using the persistent signing key from the repository secrets"
+            exit 0
+          fi
           keytool -genkeypair \
             -keystore ci-signing.jks \
             -alias androidide-ci \
@@ -313,6 +352,49 @@ jobs:
           name: test-results-android-tests-${{ matrix.api-level }}-${{ matrix.target }}
           path: '**/build/reports/androidTests/'
           retention-days: 14
+
+  release_apk:
+    name: Publish GitHub release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [ build_apk ]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build_apk.result == 'success' }}
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Download release APK
+        uses: actions/download-artifact@v8
+        with:
+          name: apk-arm64-v8a-release
+      - name: Compute version
+        id: version
+        run: |
+          latest=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          [ -z "$latest" ] && latest="v2.7.0-beta"
+          base=${latest#v}
+          base=${base%%-*}
+          major=${base%%.*}
+          rest=${base#*.}
+          minor=${rest%%.*}
+          patch=${rest#*.}
+          next="v${major}.${minor}.$((patch + 1))-beta"
+          while git rev-parse -q --verify "refs/tags/$next" > /dev/null; do
+            patch=$((patch + 1))
+            next="v${major}.${minor}.${patch}-beta"
+          done
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+      - name: Create release
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$VERSION" app-arm64-v8a-release.apk \
+            --title "AndroidIDE $VERSION" \
+            --notes "APK arm64-v8a firmado automáticamente desde ${GITHUB_SHA}. Instala encima de la versión anterior para actualizar." \
+            --target "$GITHUB_SHA"
 
   publish:
     name: Publish release
@@ -352,8 +434,12 @@ jobs:
           name: apk-arm64-v8a-release
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
-      - name: Generate signing keystore
+      - name: Setup signing keystore
         run: |
+          if [ -n "$IDE_SIGNING_KEY_BIN" ]; then
+            echo "Using the persistent signing key from the repository secrets"
+            exit 0
+          fi
           keytool -genkeypair \
             -keystore ci-signing.jks \
             -alias androidide-ci \
@@ -410,8 +496,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
-      - name: Generate signing keystore
+      - name: Setup signing keystore
         run: |
+          if [ -n "$IDE_SIGNING_KEY_BIN" ]; then
+            echo "Using the persistent signing key from the repository secrets"
+            exit 0
+          fi
           keytool -genkeypair \
             -keystore ci-signing.jks \
             -alias androidide-ci \
