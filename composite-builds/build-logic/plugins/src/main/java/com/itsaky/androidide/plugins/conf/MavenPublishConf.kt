@@ -17,6 +17,7 @@
 
 package com.itsaky.androidide.plugins.conf
 
+import com.itsaky.androidide.build.config.BuildConfig
 import com.itsaky.androidide.build.config.MAVEN_GROUP
 import com.itsaky.androidide.build.config.ProjectConfig
 import com.itsaky.androidide.build.config.publishingVersion
@@ -101,7 +102,11 @@ fun Project.configureMavenPublish() {
       }
     }
 
-    coordinates(MAVEN_GROUP, project.name, project.publishingVersion)
+    coordinates(
+      project.group.toString().replaceFirst(BuildConfig.packageName, MAVEN_GROUP),
+      project.name,
+      project.publishingVersion
+    )
     publishToMavenCentral()
 
     val signingKey = System.getenv("ORG_GRADLE_PROJECT_signingInMemoryKey")
