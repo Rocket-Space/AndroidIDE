@@ -188,6 +188,8 @@ jobs:
     name: Build and test Tooling API
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      BUILD_JAVA_VERSION: "17"
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -224,9 +226,7 @@ jobs:
             echo "IDE_SIGNING_KEY_PASS=androidide"
           } >> "$GITHUB_ENV"
       - name: Run tooling API tests
-        run: |
-          rm -f "$HOME/.gradle/init.d/gradle-actions."*.init.gradle
-          ./gradlew :tooling:impl:build --continue $GRADLE_ARGS --stacktrace
+        run: ./gradlew :tooling:impl:build --continue $GRADLE_ARGS --stacktrace
         env:
           ANDROIDIDE_TEST: true
           TEST_TOOLING_API_IMPL: true
