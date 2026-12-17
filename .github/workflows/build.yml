@@ -293,6 +293,8 @@ jobs:
           target: ${{ matrix.target }}
           arch: x86_64
           profile: Nexus 6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
           script: ./gradlew connectedCheck $GRADLE_ARGS --stacktrace
       - name: Upload test reports
         if: ${{ always() }}
