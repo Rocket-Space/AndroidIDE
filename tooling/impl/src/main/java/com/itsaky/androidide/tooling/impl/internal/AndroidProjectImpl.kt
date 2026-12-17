@@ -42,6 +42,7 @@ import com.itsaky.androidide.tooling.api.util.AndroidModulePropertyCopier
 import com.itsaky.androidide.tooling.api.util.AndroidModulePropertyCopier.copy
 import com.itsaky.androidide.utils.AndroidPluginVersion
 import com.itsaky.androidide.utils.capitalizeString
+import com.itsaky.androidide.builder.model.DefaultJavaCompileOptions
 import org.gradle.tooling.model.GradleProject
 import java.io.File
 import java.io.Serializable
