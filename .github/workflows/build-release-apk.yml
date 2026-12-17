@@ -80,7 +80,7 @@ jobs:
           git describe --tags --always || true
 
       - name: Assemble release APK
-        run: ./gradlew :core:app:assembleRelease --stacktrace
+        run: ./gradlew :core:app:assembleRelease -Pide.build.abis=arm64-v8a --stacktrace
 
       - name: Collect and compress APKs
         run: |
@@ -88,13 +88,13 @@ jobs:
           cp core/app/build/outputs/apk/release/*.apk dist/
           ls -lh dist
           cd dist
-          zip -9 AndroidIDE-release-apks.zip *.apk
+          zip -9 AndroidIDE-arm64-v8a-release-apk.zip *.apk
 
       - name: Upload compressed APKs
         uses: actions/upload-artifact@v4
         with:
-          name: AndroidIDE-release-apks
-          path: dist/AndroidIDE-release-apks.zip
+          name: AndroidIDE-arm64-v8a-release-apk
+          path: dist/AndroidIDE-arm64-v8a-release-apk.zip
           if-no-files-found: error
 
       - name: Upload mappings
@@ -111,6 +111,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete ci-latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create ci-latest dist/AndroidIDE-release-apks.zip \
+          gh release create ci-latest dist/AndroidIDE-arm64-v8a-release-apk.zip \
             --title "CI build ${GITHUB_SHA::7}" \
             --notes "APK release comprimido generado automáticamente por GitHub Actions (${GITHUB_SHA})."

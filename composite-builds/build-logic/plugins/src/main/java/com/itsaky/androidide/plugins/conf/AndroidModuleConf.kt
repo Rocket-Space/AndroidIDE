@@ -44,6 +44,26 @@ import org.gradle.api.provider.Provider
  */
 internal val flavorsAbis = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86_64" to 3)
 
+/**
+ * The ABIs to build. Defaults to all [flavorsAbis]. Can be restricted with the
+ * `ide.build.abis` Gradle property (comma-separated), e.g. `-Pide.build.abis=arm64-v8a`.
+ */
+internal val Project.enabledAbis: Set<String>
+  get() {
+    val prop = findProperty("ide.build.abis")?.toString()?.takeIf { it.isNotBlank() }
+      ?: return flavorsAbis.keys.toSet()
+
+    val requested = prop.split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    val invalid = requested - flavorsAbis.keys
+    if (invalid.isNotEmpty()) {
+      throw IllegalArgumentException(
+        "Unsupported ABI(s) in ide.build.abis: $invalid. Supported: ${flavorsAbis.keys}"
+      )
+    }
+
+    return requested
+  }
+
 fun Project.configureAndroidModule(
   coreLibDesugDep: Provider<MinimalExternalModuleDependency>
 ) {
@@ -133,7 +153,7 @@ fun Project.configureAndroidModule(
           if (isFDroidBuild) {
             include(FDroidConfig.fDroidBuildArch!!)
           } else {
-            include(*flavorsAbis.keys.toTypedArray())
+            include(*enabledAbis.toTypedArray())
           }
         }
       }
@@ -156,7 +176,7 @@ fun Project.configureAndroidModule(
       defaultConfig {
         ndk {
           abiFilters.clear()
-          abiFilters += flavorsAbis.keys
+          abiFilters += enabledAbis
         }
       }
     }
