@@ -72,6 +72,7 @@ class AndroidProjectModelBuilder(initializationParams: InitializeProjectParams) 
       it.dontBuildUnitTestRuntimeClasspath = true
       it.dontBuildHostTestRuntimeClasspath = emptyMap()
       it.dontBuildScreenshotTestRuntimeClasspath = true
+      it.additionalArtifactsInModel = false
     }
 
     controller.findModel(module, ProjectSyncIssues::class.java)?.also { syncIssues ->
