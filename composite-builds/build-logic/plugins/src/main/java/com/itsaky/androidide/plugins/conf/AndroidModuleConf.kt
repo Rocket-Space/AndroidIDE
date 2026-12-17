@@ -85,11 +85,6 @@ fun Project.configureAndroidModule(
 
     defaultConfig.apply {
       minSdk { version = release(BuildConfig.minSdk) }
-      targetSdk { version = release(BuildConfig.targetSdk) }
-
-      // required
-      multiDexEnabled = true
-
       testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -130,21 +125,6 @@ fun Project.configureAndroidModule(
     }
 
     if (project.plugins.hasPlugin("com.itsaky.androidide.core-app")) {
-      packaging.jniLibs.useLegacyPackaging = true
-
-      splits {
-        abi {
-          reset()
-          isEnable = true
-          isUniversalApk = false
-          if (isFDroidBuild) {
-            include(FDroidConfig.fDroidBuildArch!!)
-          } else {
-            include(*enabledAbis.toTypedArray())
-          }
-        }
-      }
-
       extensions.getByType(ApplicationAndroidComponentsExtension::class.java).apply {
         onVariants { variant ->
           variant.outputs.forEach { output ->
@@ -198,8 +178,23 @@ fun Project.configureAndroidModule(
   if (isAppModule) {
     extensions.getByType(ApplicationExtension::class.java).apply {
       defaultConfig.apply {
+        targetSdk { version = release(BuildConfig.targetSdk) }
+        multiDexEnabled = true
         versionCode = projectVersionCode
         versionName = rootProject.version.toString()
+      }
+
+      packaging.jniLibs.useLegacyPackaging = true
+
+      splits.abi.apply {
+        reset()
+        isEnable = true
+        isUniversalApk = false
+        if (isFDroidBuild) {
+          include(FDroidConfig.fDroidBuildArch!!)
+        } else {
+          include(*enabledAbis.toTypedArray())
+        }
       }
     }
   }

@@ -21,6 +21,7 @@ import com.itsaky.androidide.build.config.AUTH_PASS
 import com.itsaky.androidide.build.config.AUTH_USER
 import com.itsaky.androidide.build.config.KEY_BIN
 import com.itsaky.androidide.build.config.KEY_URL
+import org.gradle.api.GradleException
 import org.gradle.api.Project
 import com.itsaky.androidide.build.config.signingKey
 import org.gradle.api.invocation.Gradle
@@ -59,17 +60,23 @@ object SigningKeyUtils {
     val pass = getEnvOrProp(AUTH_PASS) ?: return
 
     logger.info("Downloading signing key...")
-    val result = exec {
-      var rootGradle: Gradle? = gradle
-      while (rootGradle?.parent != null) {
-        rootGradle = rootGradle.parent
-      }
-
-      workingDir(rootGradle!!.rootProject.projectDir)
-      commandLine("bash", "./scripts/download_key.sh", signingKey.absolutePath, url, user, pass)
+    var rootGradle: Gradle? = gradle
+    while (rootGradle?.parent != null) {
+      rootGradle = rootGradle.parent
     }
 
-    result.assertNormalExitValue()
+    val process = ProcessBuilder(
+      "bash", "./scripts/download_key.sh", signingKey.absolutePath, url, user, pass
+    )
+      .directory(rootGradle!!.rootProject.projectDir)
+      .redirectErrorStream(true)
+      .start()
+
+    val output = process.inputStream.bufferedReader().readText()
+    val exitCode = process.waitFor()
+    if (exitCode != 0) {
+      throw GradleException("Failed to download signing key (exit code $exitCode):\n$output")
+    }
   }
 
   internal fun Project.getEnvOrProp(key: String, warn: Boolean = true): String? {
