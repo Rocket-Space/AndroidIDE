@@ -32,6 +32,7 @@ dependencies {
   api(projects.xml.dom)
 
   implementation(libs.common.jkotlin)
+  implementation(libs.composite.jaxp)
 
   implementation(projects.logging.logger)
 }

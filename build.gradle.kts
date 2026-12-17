@@ -103,13 +103,19 @@ allprojects {
 
 tasks.register("diagnoseAsm") {
   doLast {
-    val loaders = listOf(javaClass.classLoader, Thread.currentThread().contextClassLoader)
-    for (loader in loaders) {
-      try {
-        val cls = Class.forName("org.objectweb.asm.ClassVisitor", false, loader)
-        println("ASM ClassVisitor via " + loader + " -> " + cls.protectionDomain.codeSource.location)
+    val loader = javaClass.classLoader
+    val urls = (loader as? java.net.URLClassLoader)?.urLs?.map { java.io.File(it.toURI()) } ?: emptyList()
+    urls.forEachIndexed { index, file ->
+      if (!file.name.endsWith(".jar")) return@forEachIndexed
+      val hasAsm = try {
+        java.util.zip.ZipFile(file).use { it.getEntry("org/objectweb/asm/ClassVisitor.class") != null }
       } catch (err: Throwable) {
-        println("ASM not found via " + loader + ": " + err.message)
+        false
+      }
+      if (hasAsm) {
+        println("ASM[${index}] ${file.name}")
+        urls.subList((index - 2).coerceAtLeast(0), (index + 3).coerceAtMost(urls.size))
+          .forEach { println("   vecino: ${it.name}") }
       }
     }
   }
