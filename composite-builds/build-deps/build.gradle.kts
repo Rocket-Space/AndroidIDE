@@ -31,7 +31,6 @@ subprojects {
 
       defaultConfig.apply {
         minSdk { version = release(26) }
-        targetSdk { version = release(28) }
       }
 
       compileOptions.apply {
