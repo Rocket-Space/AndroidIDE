@@ -83,7 +83,7 @@ internal class AndroidProjectImpl(
       minSdkVersion = minSdkVersion.apiLevel, signingConfigName = signingConfigName,
       sourceGenTaskName = sourceGenTaskName ?: "", assembleTaskName = assembleTaskName ?: "",
       classJars = classesFolders.filter { it.name.endsWith(".jar") },
-      compileTaskName = compileTaskName,
+      compileTaskName = compileTaskName ?: "",
       targetSdkVersionOverride = targetSdkVersionOverride?.apiLevel ?: -1)
   }
 
