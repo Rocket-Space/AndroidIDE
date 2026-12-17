@@ -266,7 +266,7 @@ object ToolingApiTestLauncher {
         AndroidPluginVersion.parse(this.agpVersion) >= AndroidPluginVersion(9, 0)
 
       projectDir.resolve(buildFileIn)
-        .replaceContents(dest = projectDir.resolve(buildFile),
+        .replaceContents(projectDir.resolve(buildFile), "//",
           "@@TOOLING_API_TEST_AGP_VERSION@@" to this.agpVersion,
           "@@TOOLING_API_TEST_COMPILE_SDK@@" to if (requiresNewSdk) "36" else "34",
           "@@TOOLING_API_TEST_BUILD_TOOLS@@" to if (requiresNewSdk) "36.0.0" else "34.0.0")
