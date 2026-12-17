@@ -6,56 +6,62 @@ on:
     paths-ignore:
       - '**.md'
       - 'fastlane/**'
+      - 'images/**'
+      - 'crowdin-contributors.json'
       - '.github/workflows/crowdin_contributors.yml'
   pull_request:
     branches: [ "dev" ]
     paths-ignore:
       - '**.md'
       - 'fastlane/**'
+      - 'images/**'
+      - 'crowdin-contributors.json'
       - '.github/workflows/crowdin_contributors.yml'
   workflow_dispatch: { }
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
-  # Misc
-  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  GH_TOKEN: ${{ github.token }}
 
-  # Signing info
-
-  # Publishing credentials
   ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MVN_USERNAME }}
   ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MVN_PASSWORD }}
   ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.MVN_SIGNING_KEY }}
   ORG_GRADLE_PROJECT_signingInMemoryKeyId: ${{ secrets.MVN_SIGNING_KEY_ID }}
   ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.MVN_SIGNING_KEY_PASSWORD }}
 
-  # Build configuration
   BUILD_JAVA_VERSION: '17'
   BUILD_JAVA_DIST: 'adopt'
-  BUILD_IS_RELEASE: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/**' }}
+  BUILD_IS_RELEASE: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') }}
   ReleaseAndroidIDE: ${{ github.ref == 'refs/heads/main' }}
+
+  GRADLE_ARGS: '--parallel --build-cache --console=plain'
 
 jobs:
   build_apk:
-    strategy:
-      matrix:
-        build_type: ['debug', 'release']
-    name: Build APK
+    name: Build APK (${{ matrix.build_type }})
     runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [ 'debug', 'release' ]
     steps:
-      - name: Cancel previous runs
-        uses: styfle/cancel-workflow-action@0.12.1
-        with:
-          access_token: ${{ github.token }}
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: 'recursive'
           fetch-depth: 0
+          filter: 'blob:none'
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: ${{ env.BUILD_JAVA_VERSION }}
           distribution: ${{ env.BUILD_JAVA_DIST }}
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
       - name: Generate signing keystore
@@ -72,48 +78,47 @@ jobs:
             echo "IDE_SIGNING_STORE_PASS=androidide"
             echo "IDE_SIGNING_KEY_PASS=androidide"
           } >> "$GITHUB_ENV"
-      - name: Restore cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
       - name: Assemble ${{ matrix.build_type }} APK
+        run: ./gradlew :core:app:assemble${BUILD_TYPE^} -Pide.build.abis=arm64-v8a $GRADLE_ARGS --stacktrace
+        env:
+          BUILD_TYPE: ${{ matrix.build_type }}
+      - name: Report APK size
         run: |
-          build_type=${{ matrix.build_type }}
-          ./gradlew :core:app:assemble${build_type^} -Pide.build.abis=arm64-v8a
-      - name: Copy ${{ matrix.build_type }} APK
-        run: |
-          cp core/app/build/outputs/apk/${{ matrix.build_type }}/app-*.apk ./
+          for apk in core/app/build/outputs/apk/${{ matrix.build_type }}/*.apk; do
+            echo "| $(basename "$apk") | $(du -h "$apk" | cut -f1) |" >> "$GITHUB_STEP_SUMMARY"
+          done
       - name: Upload arm64-v8a ${{ matrix.build_type }} APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: apk-arm64-v8a-${{ matrix.build_type }}
-          path: app-arm64-v8a-${{ matrix.build_type }}.apk
+          path: core/app/build/outputs/apk/${{ matrix.build_type }}/app-arm64-v8a-*.apk
+          retention-days: 14
       - name: Upload ${{ matrix.build_type }} mappings
         if: ${{ always() && matrix.build_type == 'release' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-mappings
           path: '**/build/outputs/mapping'
+          retention-days: 14
 
   run_unit_tests:
     name: Run unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: 'recursive'
           fetch-depth: 0
+          filter: 'blob:none'
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: ${{ env.BUILD_JAVA_VERSION }}
           distribution: ${{ env.BUILD_JAVA_DIST }}
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
       - name: Generate signing keystore
@@ -130,40 +135,36 @@ jobs:
             echo "IDE_SIGNING_STORE_PASS=androidide"
             echo "IDE_SIGNING_KEY_PASS=androidide"
           } >> "$GITHUB_ENV"
-      - name: Restore cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
       - name: Run unit tests
-        run: ./gradlew runTestsInCI --continue
+        run: ./gradlew runTestsInCI --continue $GRADLE_ARGS --stacktrace
         env:
           ANDROIDIDE_TEST: true
       - name: Upload test reports
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-unit-tests
           path: '**/build/reports/tests/'
+          retention-days: 14
 
   run_tooling_api_tests:
     name: Build and test Tooling API
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: 'recursive'
           fetch-depth: 0
+          filter: 'blob:none'
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: ${{ env.BUILD_JAVA_VERSION }}
           distribution: ${{ env.BUILD_JAVA_DIST }}
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
       - name: Generate signing keystore
@@ -180,49 +181,43 @@ jobs:
             echo "IDE_SIGNING_STORE_PASS=androidide"
             echo "IDE_SIGNING_KEY_PASS=androidide"
           } >> "$GITHUB_ENV"
-      - name: Restore cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
       - name: Run tooling API tests
-        run: ./gradlew :tooling:impl:build --continue
+        run: ./gradlew :tooling:impl:build --continue $GRADLE_ARGS --stacktrace
         env:
           ANDROIDIDE_TEST: true
           TEST_TOOLING_API_IMPL: true
       - name: Upload test reports
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-tooling-api-tests
           path: '**/build/reports/tests/'
+          retention-days: 14
 
   run_connected_checks:
-    name: Run connected checks
+    name: Run connected checks (${{ matrix.api-level }})
     runs-on: ubuntu-latest
+    timeout-minutes: 90
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     strategy:
+      fail-fast: false
       matrix:
         api-level: [ 26, 32 ]
         target: [ default ]
     steps:
-      - name: Cancel previous runs
-        uses: styfle/cancel-workflow-action@0.12.1
-        with:
-          access_token: ${{ github.token }}
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: 'recursive'
           fetch-depth: 0
+          filter: 'blob:none'
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: ${{ env.BUILD_JAVA_VERSION }}
           distribution: ${{ env.BUILD_JAVA_DIST }}
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
       - name: Enable KVM group perms
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -244,15 +239,6 @@ jobs:
             echo "IDE_SIGNING_STORE_PASS=androidide"
             echo "IDE_SIGNING_KEY_PASS=androidide"
           } >> "$GITHUB_ENV"
-      - name: Restore cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
       - name: Run connected checks
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -260,20 +246,23 @@ jobs:
           target: ${{ matrix.target }}
           arch: x86_64
           profile: Nexus 6
-          script: ./gradlew connectedCheck --info --stacktrace
+          script: ./gradlew connectedCheck $GRADLE_ARGS --stacktrace
       - name: Upload test reports
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-android-tests-${{ matrix.api-level }}-${{ matrix.target }}
           path: '**/build/reports/androidTests/'
+          retention-days: 14
 
   publish:
     name: Publish release
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     needs: [ build_apk, run_unit_tests, run_tooling_api_tests ]
     if: |
       always()
+      && vars.PUBLISH_ENABLED == 'true'
       && github.ref == 'refs/heads/main'
       && github.event_name != 'pull_request'
       && needs.build_apk.result == 'success'
@@ -281,17 +270,20 @@ jobs:
       && needs.run_tooling_api_tests.result == 'success'
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: 'recursive'
           fetch-depth: 0
+          filter: 'blob:none'
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: ${{ env.BUILD_JAVA_VERSION }}
           distribution: ${{ env.BUILD_JAVA_DIST }}
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
       - name: Download arm64-v8a APK
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: apk-arm64-v8a-release
       - name: Change Gradle wrapper permissions
@@ -310,49 +302,43 @@ jobs:
             echo "IDE_SIGNING_STORE_PASS=androidide"
             echo "IDE_SIGNING_KEY_PASS=androidide"
           } >> "$GITHUB_ENV"
-      - name: Restore cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
       - name: Generate checksums
         run: |
           mkdir -p build
-          
           md5sum *.apk > build/CHECKSUMS-md5.txt
           sha256sum *.apk > build/CHECKSUMS-sha256.txt
           sha512sum *.apk > build/CHECKSUMS-sha512.txt
-          
           find build -type f -name "CHECKSUMS*.txt" -exec echo {} \; -exec cat {} \; -exec echo "" \;
       - name: Publish release
-        run: ./gradlew nyxMake nyxMark nyxPublish publish release --stacktrace
+        run: ./gradlew nyxMake nyxMark nyxPublish publish release $GRADLE_ARGS --stacktrace
       - name: Archive Nyx state file
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:
           name: .nyx-state-${{ github.job }}.json
           path: build/nyx-state.json
+          retention-days: 14
 
   publish_snapshots:
     name: Publish package snapshots
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     needs: [ build_apk ]
-    if: ${{ always() && github.ref != 'refs/heads/main' && github.event_name != 'pull_request' && needs.build_apk.result == 'success' }}
+    if: ${{ always() && vars.PUBLISH_ENABLED == 'true' && github.ref != 'refs/heads/main' && github.event_name != 'pull_request' && needs.build_apk.result == 'success' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: 'recursive'
           fetch-depth: 0
+          filter: 'blob:none'
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: ${{ env.BUILD_JAVA_VERSION }}
           distribution: ${{ env.BUILD_JAVA_DIST }}
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
       - name: Change Gradle wrapper permissions
         run: chmod +x ./gradlew
       - name: Generate signing keystore
@@ -369,14 +355,5 @@ jobs:
             echo "IDE_SIGNING_STORE_PASS=androidide"
             echo "IDE_SIGNING_KEY_PASS=androidide"
           } >> "$GITHUB_ENV"
-      - name: Restore cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
       - name: Publish snapshots
-        run: ./gradlew publishAllPublicationsToMavenCentralRepository --stacktrace
+        run: ./gradlew publishAllPublicationsToMavenCentralRepository $GRADLE_ARGS --stacktrace

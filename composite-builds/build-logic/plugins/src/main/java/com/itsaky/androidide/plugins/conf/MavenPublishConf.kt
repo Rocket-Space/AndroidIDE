@@ -104,8 +104,6 @@ fun Project.configureMavenPublish() {
     coordinates(project.group.toString(), project.name, project.publishingVersion)
     publishToMavenCentral(host = S01)
 
-    // Only sign publications when the signing key is available (CI with secrets).
-    // Without it, the signing tasks fail to evaluate their `onlyIf` predicate.
     val signingKey = System.getenv("ORG_GRADLE_PROJECT_signingInMemoryKey")
       ?: project.findProperty("signingInMemoryKey")?.toString()
     if (!signingKey.isNullOrBlank()) {

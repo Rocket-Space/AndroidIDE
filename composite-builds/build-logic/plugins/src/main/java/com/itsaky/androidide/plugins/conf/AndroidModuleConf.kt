@@ -44,10 +44,6 @@ import org.gradle.api.provider.Provider
  */
 internal val flavorsAbis = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86_64" to 3)
 
-/**
- * The ABIs to build. Defaults to all [flavorsAbis]. Can be restricted with the
- * `ide.build.abis` Gradle property (comma-separated), e.g. `-Pide.build.abis=arm64-v8a`.
- */
 internal val Project.enabledAbis: Set<String>
   get() {
     val prop = findProperty("ide.build.abis")?.toString()?.takeIf { it.isNotBlank() }

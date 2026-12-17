@@ -31,8 +31,6 @@ android {
 
 protobuf {
   protoc {
-    // The official protoc binaries are built for glibc and cannot run on Android/Termux.
-    // Use the native Termux protoc when building inside Termux.
     val termuxProtoc = File(System.getenv("PREFIX") ?: "/data/data/com.termux/files/usr", "bin/protoc")
     if (System.getenv("TERMUX_VERSION") != null && termuxProtoc.canExecute()) {
       path = termuxProtoc.absolutePath
