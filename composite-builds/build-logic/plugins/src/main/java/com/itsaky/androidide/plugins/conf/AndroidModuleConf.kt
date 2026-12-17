@@ -19,6 +19,7 @@ package com.itsaky.androidide.plugins.conf
 
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.CommonExtension
+import com.android.build.api.dsl.LibraryExtension
 import com.android.build.api.variant.AndroidComponentsExtension
 import com.itsaky.androidide.build.config.BuildConfig
 import com.itsaky.androidide.build.config.FDroidConfig
@@ -129,7 +130,8 @@ fun Project.configureAndroidModule(
         }
       }
     } else {
-      extension.defaultConfig.apply {
+      (extension as LibraryExtension).defaultConfig.apply {
+        multiDexEnabled = true
         ndk {
           abiFilters.clear()
           abiFilters += enabledAbis
