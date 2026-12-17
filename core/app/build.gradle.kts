@@ -20,6 +20,8 @@
 import com.itsaky.androidide.build.config.BuildConfig
 import com.itsaky.androidide.desugaring.utils.JavaIOReplacements.applyJavaIOReplacements
 import com.itsaky.androidide.plugins.AndroidIDEAssetsPlugin
+import java.io.File
+import java.util.Properties
 
 plugins {
   id("com.itsaky.androidide.core-app")
@@ -180,3 +182,68 @@ dependencies {
   testImplementation(projects.testing.unitTest)
   androidTestImplementation(projects.testing.androidTest)
 }
+
+val rustJniLibsDir = layout.buildDirectory.dir("rustJniLibs")
+
+val cargoBuildAndroid =
+  tasks.register<Exec>("cargoBuildAndroid") {
+    group = "build"
+    description = "Builds the Rust native libraries for Android."
+    workingDir = rootProject.file("native")
+
+    val linker =
+      if (System.getenv("TERMUX_VERSION") != null) {
+        File(System.getenv("PREFIX") ?: "/data/data/com.termux/files/usr", "bin/clang")
+          .absolutePath
+      } else {
+        val sdkDir =
+          System.getenv("ANDROID_HOME")
+            ?: System.getenv("ANDROID_SDK_ROOT")
+            ?: rootProject
+              .file("local.properties")
+              .takeIf { it.isFile }
+              ?.let { props ->
+                Properties().apply { props.inputStream().use(::load) }.getProperty("sdk.dir")
+              }
+            ?: throw GradleException("Android SDK directory not found")
+
+        File(
+            sdkDir,
+            "ndk/${BuildConfig.ndkVersion}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
+          )
+          .absolutePath
+      }
+
+    environment("CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER", linker)
+    commandLine(
+      "cargo",
+      "build",
+      "--release",
+      "-p",
+      "androidide-search-jni",
+      "--target",
+      "aarch64-linux-android"
+    )
+
+    val outputDir = rustJniLibsDir.get().dir("arm64-v8a").asFile
+    outputs.dir(outputDir)
+    onlyIf {
+      System.getenv("PATH")
+        ?.split(File.pathSeparator)
+        ?.any { File(it, "cargo").canExecute() } == true
+    }
+
+    doFirst { outputDir.mkdirs() }
+    doLast {
+      copy {
+        from(workingDir.resolve("target/aarch64-linux-android/release/libandroidide_search.so"))
+        into(outputDir)
+      }
+    }
+  }
+
+android.sourceSets.getByName("main").jniLibs.srcDir(rustJniLibsDir)
+
+tasks
+  .matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }
+  .configureEach { dependsOn(cargoBuildAndroid) }

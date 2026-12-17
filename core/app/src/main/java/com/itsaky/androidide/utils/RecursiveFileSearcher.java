@@ -69,7 +69,54 @@ public class RecursiveFileSearcher {
       return;
     }
 
-    TaskExecutor.executeAsync(new Searcher(text, exts, searchDirs), callback::onResult);
+    TaskExecutor.executeAsync(
+        NativeSearch.isAvailable() ? new NativeSearcher(text, exts, searchDirs) : new Searcher(text, exts, searchDirs),
+        callback::onResult);
+  }
+
+  private static class NativeSearcher implements Callable<Map<File, List<SearchResult>>> {
+
+    private final String query;
+    private final List<String> exts;
+    private final List<File> dirs;
+
+    public NativeSearcher(String query, List<String> exts, List<File> dirs) {
+      this.query = query;
+      this.exts = exts;
+      this.dirs = dirs;
+    }
+
+    @Override
+    public Map<File, List<SearchResult>> call() {
+      final Map<File, List<SearchResult>> result = new HashMap<>();
+      final String[] dirPaths = new String[dirs.size()];
+      for (int i = 0; i < dirPaths.length; i++) {
+        dirPaths[i] = dirs.get(i).getAbsolutePath();
+      }
+
+      final String[] extensions = exts == null ? new String[0] : exts.toArray(new String[0]);
+      final Object[] rows = NativeSearch.search(dirPaths, extensions, query);
+      if (rows == null) {
+        return result;
+      }
+
+      for (Object row : rows) {
+        final String[] fields = (String[]) row;
+        final File file = new File(fields[0]);
+        final Range range = new Range();
+        range.setStart(new Position(Integer.parseInt(fields[1]), Integer.parseInt(fields[2])));
+        range.setEnd(new Position(Integer.parseInt(fields[3]), Integer.parseInt(fields[4])));
+
+        List<SearchResult> ranges = result.get(file);
+        if (ranges == null) {
+          ranges = new ArrayList<>();
+          result.put(file, ranges);
+        }
+        ranges.add(new SearchResult(range, file, fields[5], fields[6]));
+      }
+
+      return result;
+    }
   }
 
   private static class Searcher implements Callable<Map<File, List<SearchResult>>> {

@@ -1,0 +1,12 @@
+[package]
+name = "androidide-search-jni"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "androidide_search"
+crate-type = ["cdylib"]
+
+[dependencies]
+androidide-search = { path = "../search" }
+jni = "0.21"

@@ -1,0 +1,11 @@
+[package]
+name = "androidide-search"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+memchr = "2"
+walkdir = "3"
+
+[lib]
+name = "androidide_search_core"
