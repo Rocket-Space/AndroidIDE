@@ -21,6 +21,7 @@ import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.variant.AndroidComponentsExtension
 import com.android.build.api.variant.FilterConfiguration
+import com.android.build.api.variant.GeneratesApk
 import com.itsaky.androidide.build.config.BuildConfig
 import com.itsaky.androidide.build.config.FDroidConfig
 import com.itsaky.androidide.build.config.isFDroidBuild
@@ -170,7 +171,7 @@ fun Project.configureAndroidModule(
 
     if (isAppModule) {
       components.onVariants { variant ->
-        variant.outputs.forEach { output ->
+        (variant as GeneratesApk).outputs.forEach { output ->
 
           val abi = output.filters
             .firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }
