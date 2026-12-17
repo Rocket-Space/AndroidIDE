@@ -241,7 +241,7 @@ val cargoBuildAndroid =
     }
   }
 
-android.sourceSets.getByName("main").jniLibs.srcDir(rustJniLibsDir)
+android.sourceSets.getByName("main").jniLibs.srcDir(rustJniLibsDir.get().asFile)
 
 tasks
   .matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }
