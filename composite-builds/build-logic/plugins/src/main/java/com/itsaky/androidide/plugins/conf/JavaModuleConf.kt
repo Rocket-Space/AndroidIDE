@@ -23,7 +23,7 @@ import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.kotlin.dsl.configure
 
 fun Project.configureJavaModule() {
-  assert(plugins.hasPlugin("java-library")) {
+  assert(plugins.hasPlugin("java-library") || plugins.hasPlugin("java-gradle-plugin")) {
     "${javaClass.simpleName} can only be applied to Java library projects."
   }
 
