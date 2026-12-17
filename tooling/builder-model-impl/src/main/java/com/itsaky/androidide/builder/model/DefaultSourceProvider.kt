@@ -37,6 +37,15 @@ class DefaultSourceProvider() : SourceProvider, Serializable {
   override var resourcesDirectories: Collection<File> = emptyList()
   override var shadersDirectories: Collection<File>? = null
   override var baselineProfileDirectories: Collection<File>? = null
+  override var keepRulesDirectories: Collection<File>? = null
+  override var aarKeepRulesDirectories: Collection<File>? = null
+  override var apiConfigurationName: String = ""
+  override var compileOnlyConfigurationName: String = ""
+  override var compileOnlyApiConfigurationName: String = ""
+  override var implementationConfigurationName: String = ""
+  override var runtimeOnlyConfigurationName: String = ""
+  override var annotationProcessorConfigurationName: String = ""
+  override var kaptConfigurationName: String = ""
 
   companion object {
     @JvmStatic val NoFile = File("<does-not-exist>")
