@@ -5,4 +5,11 @@
 - Shizuku disponible: `~/rish/rish` ejecuta comandos con UID shell (instalar APKs, `dumpsys`, `dropbox`, capturas).
 - Estilo de código: sin comentarios; código limpio.
 - Lenguajes: Rust para el motor nativo (`native/`), Kotlin para la integración Android.
+- Validación: el APK completo solo se compila en GitHub Actions (~15-20 min). Los pushes de solo `.md` no disparan CI; los de código sí.
+- Push autenticado: `git -c credential.helper='!gh auth git-credential' push origin <rama>`.
+- Experimentos en ramas `poc/*`; nunca merge a `main` sin validación.
+- Temporales: `/tmp` no es escribible; usar `$TMPDIR`.
+- APKs: descargar artefactos de CI con `gh run download <run> -n <artefacto>`.
+- Tests: `cargo test --workspace` en `native/`; harness Robolectric/Roborazzi en `core/app`.
+- Idioma de comunicación: español.
 - No mezclar paquetes del repositorio de Termux con el prefijo de AndroidIDE.
