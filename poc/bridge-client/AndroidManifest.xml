@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  package="org.rocket.bridgeclient">
+
+  <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+
+  <application
+    android:label="Rocket Bridge Client"
+    android:allowBackup="false">
+    <activity
+      android:name=".BridgeActivity"
+      android:exported="true">
+      <intent-filter>
+        <action android:name="org.rocket.bridgeclient.REQUEST" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>
