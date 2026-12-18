@@ -44,8 +44,44 @@ env:
   GRADLE_ARGS: '--console=plain'
 
 jobs:
+  prepare_version:
+    name: Prepare version
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Compute and push version tag
+        id: version
+        run: |
+          latest=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          [ -z "$latest" ] && latest="v2.7.0-beta"
+          base=${latest#v}
+          base=${base%%-*}
+          major=${base%%.*}
+          rest=${base#*.}
+          minor=${rest%%.*}
+          patch=${rest#*.}
+          next="v${major}.${minor}.$((patch + 1))-beta"
+          while git rev-parse -q --verify "refs/tags/$next" > /dev/null; do
+            patch=$((patch + 1))
+            next="v${major}.${minor}.${patch}-beta"
+          done
+          git tag "$next"
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            git push origin "$next"
+          fi
+          echo "version=$next" >> "$GITHUB_OUTPUT"
+
   build_apk:
     name: Build APK (${{ matrix.build_type }})
+    needs: [ prepare_version ]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -99,24 +135,6 @@ jobs:
             echo "IDE_SIGNING_STORE_PASS=androidide"
             echo "IDE_SIGNING_KEY_PASS=androidide"
           } >> "$GITHUB_ENV"
-      - name: Compute version tag
-        run: |
-          latest=$(git tag -l 'v*' --sort=-v:refname | head -1)
-          [ -z "$latest" ] && latest="v2.7.0-beta"
-          base=${latest#v}
-          base=${base%%-*}
-          major=${base%%.*}
-          rest=${base#*.}
-          minor=${rest%%.*}
-          patch=${rest#*.}
-          next="v${major}.${minor}.$((patch + 1))-beta"
-          while git rev-parse -q --verify "refs/tags/$next" > /dev/null; do
-            patch=$((patch + 1))
-            next="v${major}.${minor}.${patch}-beta"
-          done
-          git tag "$next"
-          echo "VERSION=$next" >> "$GITHUB_ENV"
-          echo "Building version $next"
       - name: Assemble ${{ matrix.build_type }} APK
         run: ./gradlew :core:app:assemble${BUILD_TYPE^} -Pide.build.abis=arm64-v8a --parallel --build-cache $GRADLE_ARGS --stacktrace
         env:
@@ -160,6 +178,7 @@ jobs:
         run: cargo test --workspace
 
   run_unit_tests:
+    needs: [ prepare_version ]
     name: Run unit tests
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -215,6 +234,7 @@ jobs:
           retention-days: 14
 
   run_tooling_api_tests:
+    needs: [ prepare_version ]
     name: Build and test Tooling API
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -273,6 +293,7 @@ jobs:
           retention-days: 14
 
   run_connected_checks:
+    needs: [ prepare_version ]
     name: Run connected checks (${{ matrix.api-level }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -356,7 +377,7 @@ jobs:
     name: Publish GitHub release
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: [ build_apk, publish ]
+    needs: [ prepare_version, build_apk, publish ]
     if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build_apk.result == 'success' && needs.publish.result == 'success' }}
     permissions:
       contents: write
@@ -369,26 +390,9 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: apk-arm64-v8a-release
-      - name: Compute version
-        id: version
-        run: |
-          latest=$(git tag -l 'v*' --sort=-v:refname | head -1)
-          [ -z "$latest" ] && latest="v2.7.0-beta"
-          base=${latest#v}
-          base=${base%%-*}
-          major=${base%%.*}
-          rest=${base#*.}
-          minor=${rest%%.*}
-          patch=${rest#*.}
-          next="v${major}.${minor}.$((patch + 1))-beta"
-          while git rev-parse -q --verify "refs/tags/$next" > /dev/null; do
-            patch=$((patch + 1))
-            next="v${major}.${minor}.${patch}-beta"
-          done
-          echo "version=$next" >> "$GITHUB_OUTPUT"
       - name: Create release
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.prepare_version.outputs.version }}
         run: |
           gh release create "$VERSION" app-arm64-v8a-release.apk \
             --title "AndroidIDE $VERSION" \
