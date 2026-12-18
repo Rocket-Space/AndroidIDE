@@ -31,6 +31,7 @@ android {
 dependencies {
   api(libs.tests.androidx.test.core)
   api(libs.tests.robolectric)
+  api(libs.tests.roborazzi)
   api(libs.tests.junit)
   api(libs.tests.google.truth)
   api(libs.tests.mockk)

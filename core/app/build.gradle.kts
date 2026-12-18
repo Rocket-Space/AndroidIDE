@@ -65,6 +65,12 @@ android {
     abortOnError = false
     disable.addAll(arrayOf("VectorPath", "NestedWeights", "ContentDescription", "SmallSp"))
   }
+
+  testOptions {
+    unitTests.all {
+      it.systemProperty("roborazzi.test.record", "true")
+    }
+  }
 }
 
 kapt {
