@@ -138,6 +138,8 @@
 ## Used in Logback. We do not need this though.
 -dontwarn jakarta.servlet.ServletContainerInitializer
 
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+
 ## These are used in JGit
 ## TODO(itsaky): Verify if it is safe to ignore these warnings
 -dontwarn java.lang.ProcessHandle

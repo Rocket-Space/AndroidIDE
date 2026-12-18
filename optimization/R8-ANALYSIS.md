@@ -1,10 +1,23 @@
 # Análisis de R8 / ProGuard
 
 Archivo analizado: `core/app/proguard-rules.pro`.
-Estado: **sin cambios en este ciclo**. No hay un build release ejecutable en el
-entorno local (ver limitaciones), y el propio plan exige no eliminar reglas sin
-comprobar que no son necesarias. Eliminar reglas a ciegas rompería reflexión,
-JNI, serialización o la Tooling API sin que ninguna prueba lo detecte aquí.
+Estado: **una regla añadida**, ninguna eliminada. No hay un build release
+ejecutable en el entorno local (ver limitaciones), y el propio plan exige no
+eliminar reglas sin comprobar que no son necesarias. Eliminar reglas a ciegas
+rompería reflexión, JNI, serialización o la Tooling API sin que ninguna prueba lo
+detecte aquí.
+
+## Regla añadida (crash reproducido en dispositivo)
+
+`-keep class * extends androidx.room.RoomDatabase { <init>(); }`
+
+Motivo: con R8 full mode (por defecto en AGP 9), el constructor sin argumentos de
+`androidx.work.impl.WorkDatabase_Impl` se eliminaba porque Room lo instancia por
+reflexión (`Class.forName(...).newInstance()`). La app release crasheaba al
+arrancar en `androidx.startup.InitializationProvider` →
+`Failed to create an instance of class androidx.work.impl.WorkDatabase`.
+Reproducido en el dispositivo con las versiones v2.7.1, v2.7.4 y v2.7.7 y
+corregido con esta regla.
 
 ## Reglas actuales y justificación
 
