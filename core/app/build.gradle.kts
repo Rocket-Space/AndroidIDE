@@ -214,6 +214,13 @@ val cargoBuildAndroid =
       }
 
     environment("CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER", linker)
+
+    val rustFlags = System.getenv("RUSTFLAGS")
+    environment(
+      "RUSTFLAGS",
+      listOfNotNull(rustFlags, "-C link-arg=-Wl,-z,max-page-size=16384").joinToString(" ")
+    )
+
     commandLine(
       "cargo",
       "build",
@@ -227,9 +234,15 @@ val cargoBuildAndroid =
     val outputDir = rustJniLibsDir.get().dir("arm64-v8a").asFile
     outputs.dir(outputDir)
     onlyIf {
-      System.getenv("PATH")
-        ?.split(File.pathSeparator)
-        ?.any { File(it, "cargo").canExecute() } == true
+      val abiProperty = findProperty("ide.build.abis")?.toString()
+      val rustAbiEnabled =
+        abiProperty.isNullOrBlank() ||
+          abiProperty.split(',').map { it.trim() }.contains("arm64-v8a")
+
+      rustAbiEnabled &&
+        System.getenv("PATH")
+          ?.split(File.pathSeparator)
+          ?.any { File(it, "cargo").canExecute() } == true
     }
 
     doFirst { outputDir.mkdirs() }
