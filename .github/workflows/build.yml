@@ -378,7 +378,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [ prepare_version, build_apk, publish ]
-    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build_apk.result == 'success' && needs.publish.result == 'success' }}
+    if: ${{ always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.build_apk.result == 'success' && needs.publish.result == 'success' }}
     permissions:
       contents: write
     steps:
