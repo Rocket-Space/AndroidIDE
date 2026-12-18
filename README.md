@@ -29,9 +29,11 @@
   <a href="https://t.me/androidide_discussions">Join us on Telegram</a>
 </p>
 
-> [!WARNING]
-> 
-> THIS PROJECT IS NOT MAINTAINED ANYMORE.
+> [!IMPORTANT]
+> This is the maintained fork of AndroidIDE by [Rocket-Space](https://github.com/Rocket-Space).
+> Official builds are published as signed APKs in the
+> [GitHub Releases](https://github.com/Rocket-Space/AndroidIDE/releases) of this repository.
+> Builds from other sources or forks are not supported.
 
 ## Features
 
