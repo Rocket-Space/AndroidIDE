@@ -24,16 +24,14 @@ import androidx.collection.IntObjectMap
 import androidx.collection.MutableIntObjectMap
 import androidx.core.content.getSystemService
 import com.itsaky.androidide.app.BaseApplication
-import com.itsaky.androidide.tasks.cancelIfActive
 import com.termux.shared.reflection.ReflectionUtils
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.withContext
 import org.slf4j.LoggerFactory
 import java.util.concurrent.ConcurrentHashMap
@@ -49,9 +47,8 @@ class MemoryUsageWatcher(
   private val updateInterval: Long = DEFAULT_UPDATE_INTERVAL
 ) {
 
-  @OptIn(ExperimentalCoroutinesApi::class, DelicateCoroutinesApi::class)
-  private val coroutineDispatcher = newSingleThreadContext("MemoryUsageWatcher")
-  private val coroutineScope = CoroutineScope(coroutineDispatcher)
+  private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+  private var watchJob: Job? = null
   private val memoryUsage = ConcurrentHashMap<Int, ProcessMemoryInfo>()
   private val watching = AtomicBoolean(false)
 
@@ -91,12 +88,12 @@ class MemoryUsageWatcher(
 
     watching.set(true)
 
-    coroutineScope.launch(context = SupervisorJob() + coroutineDispatcher) {
-      while (isWatching) {
-        readUsages()
+    watchJob = coroutineScope.launch {
+      while (isActive && isWatching) {
+        val listener = this@MemoryUsageWatcher.listener
+        if (listener != null) {
+          readUsages()
 
-        // don't bother to update if no listeners are set
-        listener?.also { listener ->
           val usages = MutableIntObjectMap<ProcessMemoryInfo>(memoryUsage.size)
           for ((pid, usage) in this@MemoryUsageWatcher.memoryUsage) {
             usages[pid] = usage
@@ -106,7 +103,7 @@ class MemoryUsageWatcher(
           }
         }
 
-        delay(1000)
+        delay(updateInterval)
       }
     }
   }
@@ -224,7 +221,8 @@ class MemoryUsageWatcher(
       unwatchAll()
     }
     watching.set(false)
-    coroutineScope.cancelIfActive("Cancellation requested")
+    watchJob?.cancel()
+    watchJob = null
   }
 
   /**

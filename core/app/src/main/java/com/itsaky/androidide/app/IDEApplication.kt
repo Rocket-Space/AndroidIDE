@@ -58,8 +58,9 @@ import com.itsaky.androidide.utils.flashError
 import com.termux.app.TermuxApplication
 import com.termux.shared.reflection.ReflectionUtils
 import io.github.rosemoe.sora.widget.schemes.EditorColorScheme
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
@@ -74,17 +75,15 @@ class IDEApplication : TermuxApplication() {
 
   private var uncaughtExceptionHandler: UncaughtExceptionHandler? = null
   private var ideLogcatReader: IDELogcatReader? = null
+  private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-  init {
+  override fun onCreate() {
     if (!VMUtils.isJvm()) {
       TreeSitter.loadLibrary()
     }
 
     RecyclableObjectPool.DEBUG = BuildConfig.DEBUG
-  }
 
-  @OptIn(DelicateCoroutinesApi::class)
-  override fun onCreate() {
     instance = this
     uncaughtExceptionHandler = Thread.getDefaultUncaughtExceptionHandler()
     Thread.setDefaultUncaughtExceptionHandler { thread, th -> handleCrash(thread, th) }
@@ -118,7 +117,7 @@ class IDEApplication : TermuxApplication() {
     EditorColorScheme.setDefault(SchemeAndroidIDE.newInstance(null))
 
     ReflectionUtils.bypassHiddenAPIReflectionRestrictions()
-    GlobalScope.launch {
+    applicationScope.launch(Dispatchers.IO) {
       IDEColorSchemeProvider.init()
     }
   }

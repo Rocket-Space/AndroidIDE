@@ -52,11 +52,9 @@ import io.github.rosemoe.sora.widget.CodeEditor
 import io.github.rosemoe.sora.widget.component.Magnifier
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.newSingleThreadContext
 import kotlinx.coroutines.withContext
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
@@ -83,14 +81,7 @@ class CodeEditorView(
   private val codeEditorScope = CoroutineScope(
     Dispatchers.Default + CoroutineName("CodeEditorView"))
 
-  /**
-   * The [CoroutineContext][kotlin.coroutines.CoroutineContext] used to reading and writing the file
-   * in this editor. We use a separate, single-threaded context assuming that the file will be either
-   * read from or written to at a time, but not both. If in future we add support for anything like
-   * that, the number of thread should probably be increased.
-   */
-  @OptIn(DelicateCoroutinesApi::class, ExperimentalCoroutinesApi::class)
-  private val readWriteContext = newSingleThreadContext("CodeEditorView")
+  private val readWriteContext = readWriteDispatcher
 
   private val binding: LayoutCodeEditorBinding
     get() = checkNotNull(_binding) { "Binding has been destroyed" }
@@ -121,6 +112,9 @@ class CodeEditorView(
   companion object {
 
     private val log = LoggerFactory.getLogger(CodeEditorView::class.java)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val readWriteDispatcher = Dispatchers.IO.limitedParallelism(1)
   }
 
   init {
@@ -493,6 +487,5 @@ class CodeEditorView(
       release()
     }
 
-    readWriteContext.use { }
   }
 }
