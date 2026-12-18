@@ -74,6 +74,12 @@ public class RecursiveFileSearcher {
         callback::onResult);
   }
 
+  public static void cancelSearch() {
+    if (NativeSearch.isAvailable()) {
+      NativeSearch.cancelActiveSearches();
+    }
+  }
+
   private static class NativeSearcher implements Callable<Map<File, List<SearchResult>>> {
 
     private final String query;

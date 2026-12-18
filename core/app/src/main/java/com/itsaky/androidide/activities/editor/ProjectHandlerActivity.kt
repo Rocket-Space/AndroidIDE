@@ -80,6 +80,8 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
 
   protected var mSearchingProgress: ProgressSheet? = null
   protected var mFindInProjectDialog: AlertDialog? = null
+
+  private var searchGeneration = 0
   protected var syncNotificationFlashbar: Flashbar? = null
 
   protected var isFromSavedInstance = false
@@ -638,11 +640,17 @@ abstract class ProjectHandlerActivity : BaseEditorActivity() {
       } else {
         dialog.dismiss()
 
+        RecursiveFileSearcher.cancelSearch()
+        val generation = ++searchGeneration
+
         getProgressSheet(string.msg_searching_project)?.apply {
           show(supportFragmentManager, "search_in_project_progress")
         }
 
         RecursiveFileSearcher.searchRecursiveAsync(text, extensionList, searchDirs) { results ->
+          if (generation != searchGeneration) {
+            return@searchRecursiveAsync
+          }
           handleSearchResults(results)
         }
       }

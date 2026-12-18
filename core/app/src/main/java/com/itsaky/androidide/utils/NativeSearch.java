@@ -39,4 +39,6 @@ public final class NativeSearch {
   }
 
   public static native Object[] search(String[] dirs, String[] exts, String query);
+
+  public static native void cancelActiveSearches();
 }
