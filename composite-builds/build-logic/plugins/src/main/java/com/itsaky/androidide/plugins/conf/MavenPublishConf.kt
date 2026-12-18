@@ -70,13 +70,19 @@ fun Project.configureMavenPublish() {
     }
   }
 
+  tasks.matching {
+    it.name.contains("PluginMarkerMavenPublication") && it.name.contains("MavenCentral")
+  }.configureEach {
+    enabled = false
+  }
+
   configure<MavenPublishBaseExtension> {
 
     project.configureMavenLocal()
 
     pom {
       name.set(project.name)
-      description.set(project.description)
+      description.set(project.provider { project.description })
       inceptionYear.set("2021")
       url.set(ProjectConfig.REPO_URL)
       licenses {
@@ -107,7 +113,7 @@ fun Project.configureMavenPublish() {
       project.name,
       project.publishingVersion
     )
-    publishToMavenCentral()
+    publishToMavenCentral(true)
 
     val signingKey = System.getenv("ORG_GRADLE_PROJECT_signingInMemoryKey")
       ?: project.findProperty("signingInMemoryKey")?.toString()
