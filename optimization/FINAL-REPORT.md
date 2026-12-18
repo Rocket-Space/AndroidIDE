@@ -14,6 +14,9 @@ de Kotlin (editor y watcher de memoria), se propagó la cancelación de búsqued
 de Kotlin a Rust, y se documentaron las estrategias de R8, tamaño de APK y
 compatibilidad de Android sin aplicar cambios que no se puedan validar.
 
+Además se diagnosticó y corrigió un crash de arranque preexistente (no causado
+por estos cambios): la app no abría en ninguna versión desde al menos v2.7.1.
+
 ## 2. Commits
 
 ```
@@ -27,6 +30,9 @@ a24d90f ci: require persistent signing key on main and speed up test jobs
 ec41b51 ci: keep only the two most recent workflow runs
 bdf4177 docs(optimization): record ci verification results
 6a068f1 fix(tools): validate native checker arguments
+0e723ac fix(rust): compare walk order against the filesystem traversal
+040e2dc fix(android): package autoservice registrations for legacy kapt
+531b9be fix(android): keep room database constructors for r8
 ```
 
 ## 3. Archivos modificados
@@ -54,6 +60,8 @@ bdf4177 docs(optimization): record ci verification results
 | Tooling API | CI | Pasa |
 | Unit tests | CI | Pasan (run 50264893467) tras revertir `--parallel` |
 | Prune old CI runs | CI | Pasa; deja 2 runs por workflow |
+| Arranque en dispositivo (debug) | Dispositivo real | Abre en `OnboardingActivity` tras el fix de servicios |
+| Arranque en dispositivo (release) | Dispositivo real | Abre en `OnboardingActivity` tras el keep de Room |
 
 ## 5. Tests fallidos
 
@@ -88,9 +96,10 @@ Detalle y metodología en `RUST-BENCHMARKS.md`.
 | --- | --- |
 | v2.7.4-beta (línea base) | 83.042.086 |
 | CI 2026-12-18 (run 50244340447) | 82.895.306 |
+| CI 2026-12-18 (run 50302804024, con los fixes de arranque) | 83.087.623 |
 
-Diferencia: -146.780 bytes (-0,18 %). No es una optimización de tamaño
-atribuible a estos cambios (mismo conjunto de funciones); la reducción real de
+Las diferencias (±0,2 %) están dentro de la variación normal entre builds y no
+son una optimización de tamaño atribuible a estos cambios. La reducción real de
 tamaño requiere la modularización diseñada en `APK-SIZE-STRATEGY.md`, que no se
 implementó en el flujo estable por riesgo y falta de validación en dispositivo.
 
@@ -132,9 +141,31 @@ implementó en el flujo estable por riesgo y falta de validación en dispositivo
 
 ## 12. R8
 
-Sin cambios. Se documentaron en `R8-ANALYSIS.md` la justificación de cada regla
-y el procedimiento para reducirlas con evidencia; no hay build release local
-para validar eliminaciones.
+Se añadió una única regla (ninguna se eliminó):
+
+```
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+```
+
+R8 full mode eliminaba el constructor de `androidx.work.impl.WorkDatabase_Impl`,
+que Room instancia por reflexión, y el APK release crasheaba en
+`InitializationProvider`. Verificado en el dispositivo antes y después. El resto
+de reglas siguen justificadas en `R8-ANALYSIS.md`.
+
+## 12b. Crash de arranque preexistente
+
+La app no abría (crash instantáneo) desde al menos v2.7.1. Causas encontradas y corregidas:
+
+1. `com.android.legacy-kapt` no empaqueta los `META-INF/services` generados por
+   `@AutoService` en los módulos que lo usan. `ToolsManager.init` fallaba con
+   `ServiceNotFoundException: IDEBuildConfigProvider`. Se añadieron los 12
+   archivos de servicio como recursos estáticos en `core/app`, `core/actions`,
+   `core/projects`, `utilities/templates-impl` y `xml/utils`.
+2. R8 full mode eliminaba el constructor de las bases de datos Room. Ver sección 12.
+
+Ambos se reprodujeron y verificaron con el dispositivo real (Shizuku/rish
+para logs, `dumpsys dropbox`, `idelog.txt`), instalando los APK debug y release
+recién compilados por CI.
 
 ## 13. Problemas pendientes y dependencias externas
 
@@ -151,7 +182,7 @@ para validar eliminaciones.
 
 ## 14. Validación manual requerida
 
-- Instalar el APK en un dispositivo/emulador y probar inicio, edición,
-  terminal, búsqueda en proyecto y compilación de un proyecto.
+- Completar el onboarding y probar edición, terminal, búsqueda en proyecto y
+  compilación de un proyecto (el arranque ya está verificado en dispositivo).
 - Probar varias pestañas de editor y rotación.
 - Probar en un dispositivo con páginas de 16 KB.
