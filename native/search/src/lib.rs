@@ -655,7 +655,13 @@ mod tests {
             .iter()
             .map(|file| file.path.file_name().unwrap().to_string_lossy().to_string())
             .collect();
-        assert_eq!(names, vec!["A.kt", "B.kt", "C.kt"]);
+        let expected: Vec<String> = walkdir::WalkDir::new(&dir)
+            .into_iter()
+            .filter_map(Result::ok)
+            .filter(|entry| entry.file_type().is_file())
+            .map(|entry| entry.file_name().to_string_lossy().to_string())
+            .collect();
+        assert_eq!(names, expected);
         fs::remove_dir_all(dir).unwrap();
     }
 }

@@ -397,8 +397,8 @@ jobs:
     name: Publish GitHub release
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: [ prepare_version, build_apk, publish ]
-    if: ${{ always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.build_apk.result == 'success' && needs.publish.result == 'success' }}
+    needs: [ prepare_version, build_apk, publish, rust_tests ]
+    if: ${{ always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.build_apk.result == 'success' && needs.publish.result == 'success' && needs.rust_tests.result == 'success' }}
     permissions:
       contents: write
     steps:
