@@ -33,7 +33,7 @@ class CrashReportFragmentTest {
       .replace(android.R.id.content, fragment)
       .commitNow()
 
-    captureRoboImage(activity.window.decorView)
+    activity.window.decorView.captureRoboImage()
 
     activity.findViewById<Button>(R.id.report_button).performClick()
 
