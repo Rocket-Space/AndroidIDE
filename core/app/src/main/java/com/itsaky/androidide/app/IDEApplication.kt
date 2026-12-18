@@ -35,6 +35,10 @@ import com.google.android.material.color.DynamicColors
 import com.itsaky.androidide.BuildConfig
 import com.itsaky.androidide.activities.CrashHandlerActivity
 import com.itsaky.androidide.activities.editor.IDELogcatReader
+import com.itsaky.androidide.bridge.AndroidIdeEnvironment
+import com.itsaky.androidide.bridge.IdeBridgeDispatcher
+import com.itsaky.androidide.bridge.IdeBridgeServer
+import com.itsaky.androidide.bridge.LogcatLogs
 import com.itsaky.androidide.buildinfo.BuildInfo
 import com.itsaky.androidide.editor.schemes.IDEColorSchemeProvider
 import com.itsaky.androidide.eventbus.events.preferences.PreferenceChangeEvent
@@ -75,6 +79,7 @@ class IDEApplication : TermuxApplication() {
 
   private var uncaughtExceptionHandler: UncaughtExceptionHandler? = null
   private var ideLogcatReader: IDELogcatReader? = null
+  private var ideBridge: IdeBridgeServer? = null
   private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
   override fun onCreate() {
@@ -120,6 +125,16 @@ class IDEApplication : TermuxApplication() {
     applicationScope.launch(Dispatchers.IO) {
       IDEColorSchemeProvider.init()
     }
+
+    ideBridge = IdeBridgeServer(
+      IdeBridgeDispatcher(AndroidIdeEnvironment(this), LogcatLogs())
+    ).also { it.start() }
+  }
+
+  override fun onTerminate() {
+    ideBridge?.close()
+    ideBridge = null
+    super.onTerminate()
   }
 
   fun showChangelog() {
