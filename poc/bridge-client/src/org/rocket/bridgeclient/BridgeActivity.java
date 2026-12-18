@@ -26,11 +26,13 @@ public class BridgeActivity extends Activity {
     String protocol = extras == null ? null : extras.getString("protocol_version");
     String method = extras == null ? null : extras.getString("method");
     String payload = extras == null ? null : extras.getString("payload");
+    String nonce = extras == null ? null : extras.getString("nonce");
 
     JSONObject response = new JSONObject();
     try {
       response.put("protocol_version", "1.0");
       response.put("request_id", requestId == null ? JSONObject.NULL : requestId);
+      response.put("nonce", nonce == null ? JSONObject.NULL : nonce);
 
       if (requestId == null || requestId.isEmpty()) {
         throw new IllegalArgumentException("request_id missing");
@@ -64,12 +66,14 @@ public class BridgeActivity extends Activity {
       }
     }
 
-    publish(requestId, response);
+    publish(requestId, nonce, response);
   }
 
-  private void publish(String requestId, JSONObject response) {
+  private void publish(String requestId, String nonce, JSONObject response) {
     String name = "bridge-response-"
         + (requestId == null ? "invalid" : requestId.replaceAll("[^A-Za-z0-9._-]", "_"))
+        + "-"
+        + (nonce == null ? "none" : nonce.replaceAll("[^A-Za-z0-9._-]", "_"))
         + ".json";
 
     ContentValues values = new ContentValues();
