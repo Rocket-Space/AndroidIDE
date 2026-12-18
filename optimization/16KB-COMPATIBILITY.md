@@ -37,6 +37,24 @@ Antes del cambio, el APK publicado tenía `Align 0x1000` en todas las biblioteca
 (ver `BASELINE.md`). El verificador también se probó contra una biblioteca
 compilada con `-Wl,-z,max-page-size=4096`: el script falla como se espera.
 
+## Verificación sobre el APK de CI (2026-12-18)
+
+APK release arm64-v8a generado por GitHub Actions (run 50244340447):
+**82.895.306 bytes**. Salida de `scripts/check_native_libs.py`:
+
+| Biblioteca | Segmentos LOAD | Estado |
+| --- | --- | --- |
+| libandroidide_search.so | 0x4000 (×4) | 16 KB OK |
+| liblocal-socket.so | 0x4000 (×3) | 16 KB OK |
+| libtermux-bootstrap.so | 0x4000 (×2) | 16 KB OK |
+| libtermux.so | 0x4000 (×2) | 16 KB OK |
+| libaapt2.so | 0x1000 (×4) | Externo, pendiente |
+| libandroid-tree-sitter.so | 0x1000 (×3) | Externo, pendiente |
+| libtree-sitter-*.so | 0x1000 (×2) | Externo, pendiente |
+
+Todas las bibliotecas compiladas en este repositorio están alineadas a 16 KB en
+el APK real. Las externas siguen a 4 KB y quedan documentadas como bloqueos.
+
 ## Clasificación de las bibliotecas del APK
 
 | Biblioteca | Origen | Clasificación | Estado |

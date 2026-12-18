@@ -48,5 +48,8 @@ resultados después del límite pedido.
 - La diferencia de RSS en los escenarios pequeños (2,45 → 2,71 MB) es ruido de
   medición del proceso, no una regresión: el motor lee archivos pequeños
   completos, igual que antes.
+- Los escenarios de `bench_ext` se midieron en caliente (caché de página del
+  sistema). La primera ejecución tras generar los árboles es de caché frío:
+  1,68 s en los 200 MB de archivos de 2 MB frente a ~0,97 s en caliente.
 - No se pudieron medir asignaciones (no hay allocator instrumentado en el
   entorno).
