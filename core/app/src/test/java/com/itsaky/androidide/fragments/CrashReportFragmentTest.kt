@@ -7,7 +7,7 @@ import android.widget.Button
 import androidx.fragment.app.FragmentActivity
 import com.itsaky.androidide.R
 import com.itsaky.androidide.buildinfo.BuildInfo
-import io.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
