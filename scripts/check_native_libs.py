@@ -190,8 +190,10 @@ def main():
 
     if args.apk:
         libraries = list(parse_apk(args.apk))
-    else:
+    elif args.dir:
         libraries = list(parse_dir(args.dir))
+    else:
+        parser.error("--apk or --dir must not be empty")
 
     if not libraries:
         print("error: no native libraries found", file=sys.stderr)
