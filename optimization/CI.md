@@ -43,6 +43,21 @@ git push origin :refs/tags/vX.Y.Z-beta
 Una mejora futura sería crear el tag dentro del job de release (después de
 validar) o borrarlo automáticamente si algún job de validación falla.
 
+## Retención de runs y artefactos
+
+Regla impuesta: cada ejecución de `build.yml` incluye el job `prune_old_runs`,
+que deja como máximo **2 runs** del workflow `Build and test` (el actual y el
+anterior) y borra los runs ya terminados más antiguos junto con sus artefactos
+(logs, APKs, mappings). El workflow manual `delete_workflows.yml` aplica la
+misma regla a todos los workflows (`keep`, por defecto 2).
+
+- Los runs en curso no se pueden borrar (la API solo permite borrar runs
+  terminados), por eso el run actual cuenta como uno de los 2.
+- Si el token no tiene permiso `actions: write` (por ejemplo un PR desde un
+  fork), el borrado se omite con un warning y el CI no falla.
+- Limpieza inicial realizada el 2026-12-18: 70 runs borrados; quedan 2 por
+  workflow.
+
 ## Firma
 
 - PR y ramas: clave efímera generada en el propio job (solo para pruebas).

@@ -2,23 +2,35 @@ name: Delete old workflow runs
 on:
   workflow_dispatch:
     inputs:
-      days:
-        description: 'Number of days.'
+      keep:
+        description: 'Number of runs to keep per workflow'
         required: true
-        default: 30
-      minimum_runs:
-        description: 'The minimum runs to keep for each workflow.'
-        required: true
-        default: 6
+        default: '2'
+
+permissions:
+  actions: write
 
 jobs:
   del_runs:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Delete workflow runs
-        uses: Mattraks/delete-workflow-runs@v2
-        with:
-          token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          retain_days: ${{ github.event.inputs.days }}
-          keep_minimum_runs: ${{ github.event.inputs.minimum_runs }}
+      - name: Delete old workflow runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          KEEP: ${{ inputs.keep }}
+        run: |
+          set -u
+          for wf in $(gh api "repos/$REPO/actions/workflows?per_page=100" --jq '.workflows[].path' | xargs -n1 basename); do
+            echo "Pruning $wf (keep $KEEP)"
+            ids=$(gh api "repos/$REPO/actions/workflows/$wf/runs?per_page=100" \
+              --jq ".workflow_runs | sort_by(.created_at) | reverse | .[$KEEP:] | .[] | select(.status == \"completed\") | .id")
+            for id in $ids; do
+              if gh api -X DELETE "repos/$REPO/actions/runs/$id" > /dev/null 2>&1; then
+                echo "  deleted $id"
+              else
+                echo "::warning::Could not delete run $id"
+              fi
+            done
+          done

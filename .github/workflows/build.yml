@@ -242,7 +242,7 @@ jobs:
             echo "IDE_SIGNING_KEY_PASS=androidide"
           } >> "$GITHUB_ENV"
       - name: Run unit tests
-        run: ./gradlew runTestsInCI --continue --parallel --build-cache $GRADLE_ARGS --stacktrace
+        run: ./gradlew runTestsInCI --continue --build-cache $GRADLE_ARGS --stacktrace
         env:
           ANDROIDIDE_TEST: true
       - name: Upload test reports
@@ -539,3 +539,25 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Publish snapshots
         run: ./gradlew publishAllPublicationsToMavenCentralRepository $GRADLE_ARGS --stacktrace
+
+  prune_old_runs:
+    name: Prune old CI runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - name: Keep only the two most recent runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          ids=$(gh api "repos/$REPO/actions/workflows/build.yml/runs?per_page=100" \
+            --jq '.workflow_runs | sort_by(.created_at) | reverse | .[2:] | .[] | select(.status == "completed") | .id')
+          for id in $ids; do
+            if gh api -X DELETE "repos/$REPO/actions/runs/$id" > /dev/null 2>&1; then
+              echo "Deleted old run $id"
+            else
+              echo "::warning::Could not delete run $id"
+            fi
+          done
