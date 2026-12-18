@@ -17,32 +17,37 @@
 
 package com.itsaky.androidide.plugins
 
+import com.itsaky.androidide.build.config.FDroidConfig
+import com.itsaky.androidide.build.config.isFDroidBuild
+import com.itsaky.androidide.plugins.conf.enabledAbis
 import com.itsaky.androidide.plugins.util.DownloadUtils
+import org.gradle.api.DefaultTask
 import org.gradle.api.Plugin
 import org.gradle.api.Project
-import java.io.File
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.SetProperty
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.TaskAction
 
-/**
- * Gradle plugin which downloads the bootstrap packages for the terminal.
- *
- * @author Akash Yadav
- */
 class TerminalBootstrapPackagesPlugin : Plugin<Project> {
 
   companion object {
 
-    /**
-     * The bootstrap packages, mapped with the CPU ABI as the key and the ZIP file's sha256sum as the value.
-     */
     private val BOOTSTRAP_PACKAGES = mapOf(
       "aarch64" to "68da03ed270d59cafcd37981b00583c713b42cb440adf03d1bf980f39a55181d",
       "arm" to "f3d9f2da7338bd00b02a8df192bdc22ad431a5eef413cecf4cd78d7a54ffffbf",
       "x86_64" to "6e4e50a206c3384c36f141b2496c1a7c69d30429e4e20268c51a84143530af67"
     )
 
-    /**
-     * The bootstrap packages version, basically the tag name of the GitHub release.
-     */
+    private val ABI_TO_BOOTSTRAP_ARCH = mapOf(
+      "arm64-v8a" to "aarch64",
+      "armeabi-v7a" to "arm",
+      "x86_64" to "x86_64"
+    )
+
     private const val BOOTSTRAP_PACKAGES_VERSION = "16.12.2023"
 
     private const val PACKAGES_DOWNLOAD_URL =
@@ -51,53 +56,105 @@ class TerminalBootstrapPackagesPlugin : Plugin<Project> {
 
   override fun apply(target: Project) {
     target.run {
+      val bootstrapOut = layout.buildDirectory.dir("bootstrap-packages")
+      val asmFile = layout.projectDirectory.file("src/main/cpp/termux-bootstrap-zip.S")
 
-      val bootstrapOut = project.layout.buildDirectory.dir("bootstrap-packages")
-        .get().asFile
+      val abis =
+        if (isFDroidBuild) setOf(FDroidConfig.fDroidBuildArch!!) else enabledAbis
+      val bootstrapArchs = abis.map { arch ->
+        ABI_TO_BOOTSTRAP_ARCH[arch]
+          ?: throw IllegalArgumentException("Unsupported ABI for terminal bootstrap: $arch")
+      }.toSet()
 
-      val files = BOOTSTRAP_PACKAGES.map { (arch, sha256) ->
-        val file = File(bootstrapOut, "bootstrap-${arch}.zip")
-        file.parentFile.mkdirs()
+      val prepareBootstrap = tasks.register(
+        "prepareTermuxBootstrap",
+        PrepareTermuxBootstrapTask::class.java
+      ) {
+        bootstrapArchitectures.set(bootstrapArchs)
+        bootstrapPackagesDir.set(bootstrapOut)
+        outputFile.set(asmFile.asFile)
+        description = "Downloads the terminal bootstrap packages for the required ABIs."
+        group = "build"
+      }
 
-        DownloadUtils.doDownload(
-          file = file,
-          remoteUrl = PACKAGES_DOWNLOAD_URL.format(BOOTSTRAP_PACKAGES_VERSION, arch),
-          expectedChecksum = sha256,
-          logger = logger
-        )
-
-        return@map arch to file
-      }.toMap()
-
-      project.file("src/main/cpp/termux-bootstrap-zip.S").writeText(
-        """
-             .global blob
-             .global blob_size
-             .section .rodata
-         blob:
-        #if defined __aarch64__
-             .incbin "${escapePathOnWindows(files["aarch64"]!!.absolutePath)}"
-         #elif defined __arm__
-             .incbin "${escapePathOnWindows(files["arm"]!!.absolutePath)}"
-         #elif defined __x86_64__
-             .incbin "${escapePathOnWindows(files["x86_64"]!!.absolutePath)}"
-         #else
-         # error Unsupported arch
-         #endif
-         1:
-         blob_size:
-             .int 1b - blob
-         
-      """.trimIndent()
-      )
+      tasks.matching { it.name == "preBuild" || it.name.contains("NdkBuild") }.configureEach {
+        dependsOn(prepareBootstrap)
+      }
     }
   }
 
-  private fun escapePathOnWindows(path: String): String {
-    if (System.getProperty("os.name").lowercase().contains("windows")) {
-      return path.replace("\\", "\\\\")
+  abstract class PrepareTermuxBootstrapTask : DefaultTask() {
+
+    @get:Input
+    abstract val bootstrapArchitectures: SetProperty<String>
+
+    @get:OutputDirectory
+    abstract val bootstrapPackagesDir: DirectoryProperty
+
+    @get:Input
+    val packagesPath: String
+      get() = bootstrapPackagesDir.get().asFile.absolutePath
+
+    @get:OutputFile
+    abstract val outputFile: RegularFileProperty
+
+    @TaskAction
+    fun prepare() {
+      val archs = bootstrapArchitectures.get()
+      require(archs.isNotEmpty()) {
+        "No bootstrap architecture requested. Check the ide.build.abis property."
+      }
+
+      val entries = linkedMapOf<String, String>()
+      archs.forEach { arch ->
+        val checksum = requireNotNull(BOOTSTRAP_PACKAGES[arch]) {
+          "No bootstrap package checksum is known for architecture: $arch"
+        }
+
+        val file = bootstrapPackagesDir.get().file("bootstrap-$arch.zip").asFile
+        DownloadUtils.doDownload(
+          file = file,
+          remoteUrl = PACKAGES_DOWNLOAD_URL.format(BOOTSTRAP_PACKAGES_VERSION, arch),
+          expectedChecksum = checksum,
+          logger = logger
+        )
+        entries[arch] = escapePathOnWindows(file.absolutePath)
+      }
+
+      outputFile.get().asFile.apply { parentFile.mkdirs() }.writeText(
+        buildString {
+          appendLine(".global blob")
+          appendLine(".global blob_size")
+          appendLine(".section .rodata")
+          appendLine("blob:")
+
+          val conditions = mapOf(
+            "aarch64" to "__aarch64__",
+            "arm" to "__arm__",
+            "x86_64" to "__x86_64__"
+          )
+          var first = true
+          entries.forEach { (arch, path) ->
+            appendLine(if (first) "#if defined ${conditions[arch]}" else "#elif defined ${conditions[arch]}")
+            appendLine("    .incbin \"$path\"")
+            first = false
+          }
+          appendLine("#else")
+          appendLine("# error Unsupported arch")
+          appendLine("#endif")
+          appendLine("1:")
+          appendLine("blob_size:")
+          appendLine("    .int 1b - blob")
+        }
+      )
     }
 
-    return path
+    private fun escapePathOnWindows(path: String): String {
+      if (System.getProperty("os.name").lowercase().contains("windows")) {
+        return path.replace("\\", "\\\\")
+      }
+
+      return path
+    }
   }
 }

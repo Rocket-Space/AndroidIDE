@@ -23,6 +23,9 @@ import com.itsaky.androidide.plugins.util.ELFUtils
 import com.itsaky.androidide.build.config.isFDroidBuild
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.SetProperty
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import java.io.File
@@ -30,6 +33,7 @@ import java.io.File
 /**
  * @author Akash Yadav
  */
+@CacheableTask
 abstract class SetupAapt2Task : DefaultTask() {
 
   /**
@@ -37,6 +41,9 @@ abstract class SetupAapt2Task : DefaultTask() {
    */
   @get:OutputDirectory
   abstract val outputDirectory: DirectoryProperty
+
+  @get:Input
+  abstract val abis: SetProperty<String>
 
   companion object {
 
@@ -78,7 +85,13 @@ abstract class SetupAapt2Task : DefaultTask() {
     }
 
     // When not building for F-Droid, download aapt2 files from GitHub
-    AAPT2_CHECKSUMS.forEach { (arch, checksum) ->
+    val requestedAbis = abis.get()
+    require(requestedAbis.isNotEmpty()) { "No ABI requested for AAPT2 setup" }
+
+    requestedAbis.forEach { arch ->
+      val checksum = requireNotNull(AAPT2_CHECKSUMS[arch]) {
+        "No AAPT2 checksum is known for ABI: $arch"
+      }
       val file = outputDirectory.file("${arch}/libaapt2.so").get().asFile
       file.parentFile.deleteRecursively()
       file.parentFile.mkdirs()

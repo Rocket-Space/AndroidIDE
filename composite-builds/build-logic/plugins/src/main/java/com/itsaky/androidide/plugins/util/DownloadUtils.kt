@@ -49,7 +49,9 @@ object DownloadUtils {
     if (file.exists()) {
       logger.debug("{} already exists. Checking checksum...", file)
 
-      digest.update(file.readBytes())
+      file.inputStream().buffered().use { input ->
+        DigestInputStream(input, digest).transferTo(java.io.OutputStream.nullOutputStream())
+      }
       var checksum = BigInteger(1, digest.digest()).toString(16)
       while (checksum.length < 64) {
         checksum = "0$checksum"
@@ -71,6 +73,8 @@ object DownloadUtils {
 
     val connection = URL(remoteUrl).openConnection() as HttpURLConnection
     connection.instanceFollowRedirects = true
+    connection.connectTimeout = 30_000
+    connection.readTimeout = 60_000
 
     file.outputStream().buffered().use { out ->
       DigestInputStream(connection.inputStream, digest).transferTo(out)

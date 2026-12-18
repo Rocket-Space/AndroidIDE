@@ -18,9 +18,11 @@
 package com.itsaky.androidide.plugins
 
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
-import com.itsaky.androidide.build.config.BuildConfig
+import com.itsaky.androidide.build.config.FDroidConfig
 import com.itsaky.androidide.build.config.MAVEN_GROUP
 import com.itsaky.androidide.build.config.downloadVersion
+import com.itsaky.androidide.build.config.isFDroidBuild
+import com.itsaky.androidide.plugins.conf.enabledAbis
 import com.itsaky.androidide.plugins.tasks.AddAndroidJarToAssetsTask
 import com.itsaky.androidide.plugins.tasks.AddFileToAssetsTask
 import com.itsaky.androidide.plugins.tasks.GenerateInitScriptTask
@@ -42,16 +44,26 @@ class AndroidIDEAssetsPlugin : Plugin<Project> {
       val wrapperGeneratorTaskProvider = tasks.register("generateGradleWrapper",
         GradleWrapperGeneratorTask::class.java) {
         projectDirectory.set(rootProject.layout.projectDirectory)
+        wrapperFiles.from(
+          rootProject.files(
+            "gradlew",
+            "gradlew.bat",
+            "gradle/wrapper/gradle-wrapper.jar",
+            "gradle/wrapper/gradle-wrapper.properties"
+          )
+        )
       }
 
       val androidComponentsExtension = extensions.getByType(
         ApplicationAndroidComponentsExtension::class.java)
 
-      val setupAapt2TaskTaskProvider = tasks.register("setupAapt2", SetupAapt2Task::class.java)
+      val setupAapt2TaskTaskProvider = tasks.register("setupAapt2", SetupAapt2Task::class.java) {
+        abis.set(if (isFDroidBuild) setOf(FDroidConfig.fDroidBuildArch!!) else enabledAbis)
+      }
 
       val addAndroidJarTaskProvider = tasks.register("addAndroidJarToAssets",
         AddAndroidJarToAssetsTask::class.java) {
-        androidJar = androidComponentsExtension.getAndroidJar(assertExists = true)
+        androidJar.set(androidComponentsExtension.getAndroidJar(assertExists = true))
       }
 
       androidComponentsExtension.onVariants { variant ->

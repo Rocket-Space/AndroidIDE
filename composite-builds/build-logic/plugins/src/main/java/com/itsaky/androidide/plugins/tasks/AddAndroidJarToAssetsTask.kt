@@ -17,12 +17,15 @@
 
 package com.itsaky.androidide.plugins.tasks
 
-import com.itsaky.androidide.build.config.BuildConfig
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.DirectoryProperty
-import org.gradle.api.tasks.Internal
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import java.io.File
 
@@ -31,13 +34,12 @@ import java.io.File
  *
  * @author Akash Yadav
  */
+@CacheableTask
 abstract class AddAndroidJarToAssetsTask : DefaultTask() {
 
-  /**
-   * Path to the `android.jar` file.
-   */
-  @get:Internal
-  internal var androidJar: File? = null
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.NAME_ONLY)
+  abstract val androidJar: RegularFileProperty
 
   /**
    * The output directory to copy the `android.jar` file to.
@@ -50,7 +52,7 @@ abstract class AddAndroidJarToAssetsTask : DefaultTask() {
     val outFile = outputDirectory.dir("data/common").get().asFile.also { dir -> dir.mkdirs() }
       .let { dir -> File(dir, "android.jar") }
 
-    val androidJar = this.androidJar!!
+    val androidJar = this.androidJar.get().asFile
     if (!androidJar.exists() || !androidJar.isFile) {
       throw GradleException("File $androidJar does not exist or is not a file.")
     }

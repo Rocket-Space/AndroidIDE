@@ -18,18 +18,27 @@
 package com.itsaky.androidide.plugins.tasks
 
 import org.gradle.api.DefaultTask
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
+@CacheableTask
 abstract class GradleWrapperGeneratorTask : DefaultTask() {
 
   @get:OutputDirectory
   abstract val outputDirectory: DirectoryProperty
+
+  @get:InputFiles
+  @get:PathSensitive(PathSensitivity.NAME_ONLY)
+  abstract val wrapperFiles: ConfigurableFileCollection
 
   @get:Internal
   abstract val projectDirectory: DirectoryProperty
