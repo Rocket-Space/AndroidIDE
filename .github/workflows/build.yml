@@ -123,6 +123,11 @@ jobs:
             echo "Using the persistent signing key from the repository secrets"
             exit 0
           fi
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error::Official builds on main require the persistent signing key (IDE_SIGNING_KEY_BIN)"
+            exit 1
+          fi
+          echo "No persistent signing key available, using an ephemeral key for this build"
           keytool -genkeypair \
             -keystore ci-signing.jks \
             -alias androidide-ci \
@@ -237,7 +242,7 @@ jobs:
             echo "IDE_SIGNING_KEY_PASS=androidide"
           } >> "$GITHUB_ENV"
       - name: Run unit tests
-        run: ./gradlew runTestsInCI --continue $GRADLE_ARGS --stacktrace
+        run: ./gradlew runTestsInCI --continue --parallel --build-cache $GRADLE_ARGS --stacktrace
         env:
           ANDROIDIDE_TEST: true
       - name: Upload test reports
@@ -295,7 +300,7 @@ jobs:
             echo "IDE_SIGNING_KEY_PASS=androidide"
           } >> "$GITHUB_ENV"
       - name: Run tooling API tests
-        run: ./gradlew :tooling:impl:build --continue $GRADLE_ARGS --stacktrace
+        run: ./gradlew :tooling:impl:build --continue --parallel --build-cache $GRADLE_ARGS --stacktrace
         env:
           ANDROIDIDE_TEST: true
           TEST_TOOLING_API_IMPL: true
